@@ -1,35 +1,35 @@
 Initial:
 
 ```bash
-make setup                                    # Mac: venv + Dev-Tools
-make models                                   # Gewichte laden
-make test                                     # 21 Tests, keine Hardware nötig
+make setup                                    # Mac: venv + dev tools
+make models                                   # download weights
+make test                                     # 21 tests, no hardware needed
 git add -A && git commit -m "initial" && git push
 
-make deploy-dry                               # Filter prüfen
-make deploy                                   # rsync zum Pi
-make bootstrap-pi                             # einmalig: Setup auf dem Pi
-make run-pi                                   # Gegenprobe
+make deploy-dry                               # check the filter
+make deploy                                   # rsync to the Pi
+make bootstrap-pi                             # one-time: setup on the Pi
+make run-pi                                   # cross-check
 ```
 
 Regular:
 
 ### Mac loop
-1. Write test uder test/test_*.py
-2. Fail test via *make test*
+1. Write a test under tests/test_*.py
+2. See it fail via *make test*
 3. Implement code under src/edge
-4. Pass test via *make test && make lint*
+4. Pass the tests via *make test && make lint*
 
-###Pi Loop
-1. check filter via *make deploy-dry*
+### Pi loop
+1. Check the filter via *make deploy-dry*
 2. Deploy via *make deploy*
-3. Run test via *make test-pi*
-4. test live via *make pipeline*
+3. Run the tests via *make test-pi*
+4. Test live via *make pipeline*
 
 ```bash
-# Code auf dem Mac ändern, in VS Code
-make test        # schnell, lokal
-make deploy      # testet und synchronisiert
-make run-pi      # auf echter Hardware verifizieren
+# change code on the Mac, in VS Code
+make test        # fast, local
+make deploy      # tests and syncs
+make run-pi      # verify on real hardware
 git push
 ```

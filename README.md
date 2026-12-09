@@ -141,17 +141,17 @@ src/edge/gesture/   8×8 depth frames → swipe gestures (synthetic, replay, SEN
 src/edge/agent/     placeholder for the planned agent (empty)
 tests/              runs on the Mac; hardware-marked tests run on the Pi
 scripts/            deploy, one-time Pi bootstrap, model download
-docs/adr/           architecture decision records (German)
+docs/adr/           architecture decision records
 docs/mqtt.md        MQTT topics, payload schema, broker setup
 ```
 
 ## Design decisions
 
-- [ADR 0001](docs/adr/0001-litert-statt-tflite-runtime.md) — LiteRT instead of `tflite-runtime`
-- [ADR 0002](docs/adr/0002-agent-laeuft-auf-dem-pi.md) — the agent loop runs on the Pi, not in Lambda (proposed)
-- [ADR 0003](docs/adr/0003-mqtt-als-event-schnittstelle.md) — MQTT as the event interface to other devices
-- [ADR 0004](docs/adr/0004-gesten-als-edge-events.md) — gesture recognition lives here and is published as an edge event (proposed)
-- [ADR 0005](docs/adr/0005-wahl-des-agent-frameworks.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (proposed)
+- [ADR 0001](docs/adr/0001-litert-instead-of-tflite-runtime.md) — LiteRT instead of `tflite-runtime`
+- [ADR 0002](docs/adr/0002-agent-runs-on-the-pi.md) — the agent loop runs on the Pi, not in the cloud (proposed)
+- [ADR 0003](docs/adr/0003-mqtt-as-event-interface.md) — MQTT as the event interface to other devices
+- [ADR 0004](docs/adr/0004-gestures-as-edge-events.md) — gesture recognition lives here and is published as an edge event (proposed)
+- [ADR 0005](docs/adr/0005-choice-of-agent-framework.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (proposed)
 
 ## Roadmap
 
