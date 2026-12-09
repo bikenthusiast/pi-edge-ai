@@ -33,12 +33,12 @@ pi-edge-ai/
 │   ├── events/
 │   │   └── store.py               # SQLite-Eventlog
 │   └── agent/                     # Platzhalter, nur leere __init__.py
-│       └── tools.py               # geplant: Strands-Tools → rufen Bedrock
+│       └── tools.py               # geplant: lesende Tools, Modell via Foundry/Bedrock (ADR 0005)
 │
 ├── tests/                         # läuft auf dem Mac, nie deployt
 │   ├── test_vision.py
 │   └── fixtures/
 │
-└── infra/                         # geplant: IAM, Knowledge Base — Mac → AWS
+└── infra/                         # geplant: IAM/Rollen, Knowledge Base — Mac → AWS/Azure
     ├── iam/
     └── knowledge_base/

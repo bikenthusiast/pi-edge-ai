@@ -7,8 +7,9 @@ The Pi runs a quantised MobileNet on a USB webcam feed, collapses thousands of
 per-frame predictions into a handful of meaningful events, stores them in
 SQLite and publishes them over MQTT. The reasoning layer — an agent that
 answers questions like *"what did the camera see this morning?"* — is planned
-on AWS Bedrock, with the agent loop staying on the device. Work on it has not
-started yet.
+with the agent loop staying on the device and the model provider (Azure AI
+Foundry or AWS Bedrock) switchable by configuration. Work on it has not started
+yet.
 
 The project is as much about **engineering the edge/cloud boundary** as about
 the model: what runs where, what gets deployed, what keeps working when the
@@ -24,11 +25,11 @@ flowchart LR
         INF --> DEB[Debouncer<br/>hysteresis + cooldown]
         DEB --> DB[(SQLite<br/>events.db)]
         DEB --> MQ[MQTT publisher]
-        AG[Agent loop<br/>Strands — planned] -.-> DB
+        AG[Agent loop<br/>OpenAI Agents SDK — planned] -.-> DB
     end
     MQ --> BROKER[[Mosquitto]]
     BROKER --> MM[MagicMirror<br/>MMM-EdgeEvents]
-    AG -.->|inference, retrieval| BR[AWS Bedrock]
+    AG -.->|inference| LLM[Azure AI Foundry<br/>or AWS Bedrock]
 ```
 
 | Zone | Contents | How it gets there |
@@ -36,7 +37,7 @@ flowchart LR
 | Mac | everything | `git clone` |
 | Git | everything except model weights and secrets | `git push` |
 | Pi | `src/`, `models/`, `tests/`, runtime requirements | `make deploy` (rsync filter) |
-| AWS (planned) | no files, API calls only | from the Pi at runtime, once the agent exists |
+| Azure / AWS (planned) | no files, API calls only | from the Pi at runtime, once the agent exists |
 
 ## Highlights
 
@@ -137,7 +138,7 @@ To check the camera on the Pi: `v4l2-ctl --list-devices` and
 src/edge/vision/    model loading, preprocessing, camera, live pipeline, benchmark
 src/edge/events/    SQLite event log, CLI report, MQTT publisher
 src/edge/gesture/   8×8 depth frames → swipe gestures (synthetic, replay, SEN0628)
-src/edge/agent/     placeholder for the planned Bedrock agent (empty)
+src/edge/agent/     placeholder for the planned agent (empty)
 tests/              runs on the Mac; hardware-marked tests run on the Pi
 scripts/            deploy, one-time Pi bootstrap, model download
 docs/adr/           architecture decision records (German)
@@ -150,6 +151,7 @@ docs/mqtt.md        MQTT topics, payload schema, broker setup
 - [ADR 0002](docs/adr/0002-agent-laeuft-auf-dem-pi.md) — the agent loop runs on the Pi, not in Lambda (proposed)
 - [ADR 0003](docs/adr/0003-mqtt-als-event-schnittstelle.md) — MQTT as the event interface to other devices
 - [ADR 0004](docs/adr/0004-gesten-als-edge-events.md) — gesture recognition lives here and is published as an edge event (proposed)
+- [ADR 0005](docs/adr/0005-wahl-des-agent-frameworks.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (proposed)
 
 ## Roadmap
 
@@ -158,7 +160,7 @@ docs/mqtt.md        MQTT topics, payload schema, broker setup
 - [x] MQTT interface and MagicMirror module
 - [x] Gesture pipeline with synthetic and replay sources, rule-based classifier, `edge/<device>/gesture`
 - [ ] SEN0628 adapter on UART5, recorded swipes as test fixtures
-- [ ] Strands agent with tools over the event log, backed by Bedrock
+- [ ] Agent with read-only tools over the event log, running against Azure AI Foundry or Bedrock
 - [ ] systemd service with journald logging and a nightly prune timer
 - [ ] Additional sensors (PIR, environment) as event sources
 - [ ] Object detection with bounding boxes
