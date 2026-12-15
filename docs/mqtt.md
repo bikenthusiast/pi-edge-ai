@@ -3,7 +3,7 @@
 The pipeline publishes to an MQTT broker so that other devices — first of all
 the MagicMirror — can react to detections without touching `events.db`.
 SQLite remains the source of truth; MQTT is a best-effort notification
-channel. The reasoning is in [ADR 0003](adr/0003-mqtt-als-event-schnittstelle.md).
+channel. The reasoning is in [ADR 0003](adr/0003-mqtt-as-event-interface.md).
 
 ## Topics
 
@@ -50,7 +50,7 @@ started `duration_ms` earlier. `score` is the peak score of the episode.
 
 ### Gesture topic (schema v1)
 
-Added in [ADR 0004](adr/0004-gesten-als-edge-events.md). Rules for consumers:
+Added in [ADR 0004](adr/0004-gestures-as-edge-events.md). Rules for consumers:
 
 - `gesture` is one of `swipe_left`, `swipe_right`, `swipe_up`, `swipe_down`.
   Ignore names you do not know — new ones may be added without a version bump;
