@@ -32,7 +32,10 @@ pi-edge-ai/
 │   │   └── camera.py              # needs hardware
 │   ├── events/
 │   │   └── store.py               # SQLite event log
-│   └── agent/                     # placeholder, only an empty __init__.py
+│   └── agent/                     # provider layer, see docs/agent.md
+│       ├── config.py              # provider settings from a private env file
+│       ├── provider.py            # Agents SDK model for Azure Foundry or Bedrock
+│       ├── check.py               # end-to-end check with one tool call
 │       └── tools.py               # planned: read-only tools, model via Foundry/Bedrock (ADR 0005)
 │
 ├── tests/                         # runs on the Mac, never deployed

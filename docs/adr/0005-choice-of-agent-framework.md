@@ -2,7 +2,8 @@
 
 **Status:** proposed · **Date:** 2026-12
 
-**Implementation:** planned, not started. Replaces the commitment to
+**Implementation:** provider layer drafted ([docs/agent.md](../agent.md)),
+agent and local tracing not started. Replaces the commitment to
 Strands + Bedrock that ADR 0002 originally assumed.
 
 ## Context

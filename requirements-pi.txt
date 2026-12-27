@@ -4,3 +4,5 @@ numpy>=1.26
 pillow>=10
 gpiozero>=2.0
 paho-mqtt>=2.0
+# Agent (ADR 0005). 0.x releases may break the API, so stay on one minor.
+openai-agents>=0.30,<0.31
