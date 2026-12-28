@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "summarise_events",
+  "version": 1,
+  "description": "Count events per label in a time range, most frequent first.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Start, inclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "until": {
+        "type": "string",
+        "description": "End, exclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      }
+    },
+    "required": [
+      "since",
+      "until"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "until": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "total": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "All events in the range, including labels cut off by truncated"
+      },
+      "truncated": {
+        "type": "boolean",
+        "description": "true if there is more than was returned"
+      },
+      "labels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "avg_score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "first_seen": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            },
+            "last_seen": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            }
+          },
+          "required": [
+            "label",
+            "count",
+            "avg_score",
+            "first_seen",
+            "last_seen"
+          ]
+        }
+      }
+    },
+    "required": [
+      "v",
+      "since",
+      "until",
+      "total",
+      "truncated",
+      "labels"
+    ]
+  }
+}

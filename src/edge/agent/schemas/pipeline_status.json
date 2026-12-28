@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "pipeline_status",
+  "version": 1,
+  "description": "Current time and time of the last event. Cannot tell a quiet camera from a stopped pipeline.",
+  "input": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "now": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "last_event_ts": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "seconds_since_last_event": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "running": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "null = not known. Always null as long as basis is last_event_time"
+      },
+      "basis": {
+        "type": "string",
+        "description": "What the answer is derived from, currently last_event_time"
+      }
+    },
+    "required": [
+      "v",
+      "now",
+      "last_event_ts",
+      "seconds_since_last_event",
+      "running",
+      "basis"
+    ]
+  }
+}

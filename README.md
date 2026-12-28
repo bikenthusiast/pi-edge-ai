@@ -9,7 +9,8 @@ SQLite and publishes them over MQTT. The reasoning layer — an agent that
 answers questions like *"what did the camera see this morning?"* — is planned
 with the agent loop staying on the device and the model provider (Azure AI
 Foundry or AWS Bedrock) switchable by configuration. So far only
-the provider layer exists, see [docs/agent.md](docs/agent.md).
+the provider layer and the read-only tools exist, see
+[docs/agent.md](docs/agent.md).
 
 The project is as much about **engineering the edge/cloud boundary** as about
 the model: what runs where, what gets deployed, what keeps working when the
@@ -138,12 +139,12 @@ To check the camera on the Pi: `v4l2-ctl --list-devices` and
 src/edge/vision/    model loading, preprocessing, camera, live pipeline, benchmark
 src/edge/events/    SQLite event log, CLI report, MQTT publisher
 src/edge/gesture/   8×8 depth frames → swipe gestures (synthetic, replay, SEN0628)
-src/edge/agent/     provider layer for the planned agent (Azure Foundry or Bedrock)
+src/edge/agent/     provider layer and read-only tools for the planned agent
 tests/              runs on the Mac; hardware-marked tests run on the Pi
 scripts/            deploy, one-time Pi bootstrap, model download
 docs/adr/           architecture decision records
 docs/mqtt.md        MQTT topics, payload schema, broker setup
-docs/agent.md       provider layer: overview, configuration, check
+docs/agent.md       agent: overview, provider configuration, tool contracts
 ```
 
 ## Design decisions

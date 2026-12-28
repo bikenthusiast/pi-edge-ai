@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "models_used",
+  "version": 1,
+  "description": "List which model weights produced events since a point in time. Scores of different models are not comparable.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Start, inclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      }
+    },
+    "required": [
+      "since"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "models": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "first_seen": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            },
+            "last_seen": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            }
+          },
+          "required": [
+            "model",
+            "count",
+            "first_seen",
+            "last_seen"
+          ]
+        }
+      }
+    },
+    "required": [
+      "v",
+      "since",
+      "models"
+    ]
+  }
+}
