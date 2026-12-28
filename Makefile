@@ -1,5 +1,5 @@
 # Targets are grouped by WHERE they run. Everything above `deploy` is Mac-only.
-.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report ssh clean
+.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ssh clean
 
 PY      ?= python3.12
 include pi.env      # PI_HOST, PI_PATH — edit there, not here
@@ -93,6 +93,9 @@ mqtt-watch:  ## follow all edge/# MQTT messages on the Pi's broker
 
 report:  ## show the last 24 h of events from the Pi
 	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.events.report --hours 24'
+
+agent-check:  ## ask the configured model provider ON the Pi, incl. one tool call
+	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.check'
 
 ssh:
 	ssh $(PI_HOST)
