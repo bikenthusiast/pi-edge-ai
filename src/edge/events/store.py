@@ -80,8 +80,16 @@ def _from_iso(text: str) -> datetime:
 class EventStore:
     """Thin wrapper over a SQLite file. Safe to open once and keep."""
 
-    def __init__(self, path: Path | str = "events.db"):
+    def __init__(self, path: Path | str = "events.db", *,
+                 read_only: bool = False):
+        """`read_only` opens an existing file so that SQLite refuses writes."""
         self.path = Path(path)
+        if read_only:
+            uri = f"{self.path.resolve().as_uri()}?mode=ro"
+            self.conn = sqlite3.connect(uri, uri=True, isolation_level=None)
+            self.conn.row_factory = sqlite3.Row
+            return
+
         if self.path.parent != Path(""):
             self.path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -134,7 +142,7 @@ class EventStore:
               until: datetime | None = None, label: str | None = None,
               model: str | None = None,
               min_score: float = 0.0, limit: int = 100) -> list[Event]:
-        """Fetch events, newest first. The planned agent's tool will call this."""
+        """Fetch events, newest first. The agent's query_events tool calls this."""
         sql = ["SELECT * FROM events WHERE score >= ?"]
         params: list[object] = [min_score]
 

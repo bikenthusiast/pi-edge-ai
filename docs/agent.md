@@ -1,7 +1,7 @@
-# Agent: provider layer
+# Agent: provider layer and tools
 
-**Status:** first draft. The provider layer exists; the agent itself, its tools
-over the event log and the local trace files do not yet.
+**Status:** the provider layer and the read-only tools exist. The agent loop
+that connects them and the local trace files do not yet.
 
 The agent loop will run on the Pi and only send model requests to the cloud
 ([ADR 0002](adr/0002-agent-runs-on-the-pi.md)). Which cloud answers is a matter
@@ -15,8 +15,9 @@ flowchart LR
         SEL["EDGE_AGENT_PROVIDER<br/>or --provider"] --> CFG
         CFG -->|ProviderSettings| PRV["provider.py<br/>build_model()"]
         PRV --> CHK["check.py<br/>end-to-end check"]
-        PRV -.-> AG["Agent + read-only tools"]
-        AG -.-> DB[("events.db")]
+        PRV -.-> AG["Agent loop"]
+        AG -.-> TL["tools.py<br/>read-only"]
+        TL -->|mode=ro| DB[("events.db")]
         AG -.-> TR["traces, JSONL"]
     end
     CHK -->|HTTPS| AZ["Azure AI Foundry<br/>EU data zone"]
@@ -28,6 +29,7 @@ flowchart LR
 | `edge.agent.config` | choose the provider, read and validate its settings | no |
 | `edge.agent.provider` | build the Chat Completions model, remove the trace upload | yes, imported lazily |
 | `edge.agent.check` | two short requests with one tool call | yes, imported lazily |
+| `edge.agent.tools` | four read-only tools over the event log | no |
 
 ## Configuration
 
@@ -60,3 +62,31 @@ On the Pi, in the project directory:
 Exit code 0 means the model called the tool and used its result, 1 means the
 request or the answer failed, 2 means the configuration or an installation is
 missing.
+
+## Tools
+
+`EventTools(db)` offers four methods. Each has a contract with input and output
+in `src/edge/agent/schemas/<tool>.json`.
+
+| Tool | Answers | Limits |
+|---|---|---|
+| `query_events(since, until, label, limit)` | single events, newest first | 100 events |
+| `summarise_events(since, until)` | counts per label | 50 labels, `total` counts all |
+| `models_used(since)` | which weights produced the events | |
+| `pipeline_status()` | current time, time of the last event | |
+
+Rules of the contracts, version 1:
+
+- Every output has `"v": 1`. Adding a field keeps the version, removing or
+  changing one raises it, as in [mqtt.md](mqtt.md).
+- Times need an offset. A time without one is rejected instead of guessed.
+  Outputs are always UTC and written with `+00:00`.
+- Ranges include `since` and exclude `until`.
+- `truncated` says when there is more than was returned.
+- `note` is not returned: free text does not belong in a prompt.
+
+The database is opened with `mode=ro`, so SQLite itself refuses writes.
+
+`pipeline_status` only looks at the log and cannot tell a quiet camera from a
+stopped pipeline. It says so with `"running": null`. The retained MQTT status
+could fill this in later without a new version.

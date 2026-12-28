@@ -7,3 +7,4 @@ numpy>=1.26
 pillow>=10
 pytest>=8.0
 ruff>=0.6
+jsonschema>=4.20     # contract tests of the agent tools

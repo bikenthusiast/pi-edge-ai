@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "query_events",
+  "version": 1,
+  "description": "List single events in a time range, newest first. For counts use summarise_events.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Start, inclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "until": {
+        "type": "string",
+        "description": "End, exclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Exact label, or null for all"
+      },
+      "limit": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Maximum number of events"
+      }
+    },
+    "required": [
+      "since",
+      "until",
+      "label",
+      "limit"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "until": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "count": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "truncated": {
+        "type": "boolean",
+        "description": "true if there is more than was returned"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ts": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            },
+            "label": {
+              "type": "string"
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "source": {
+              "type": "string"
+            },
+            "duration_ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "model": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "ts",
+            "label",
+            "score",
+            "source",
+            "duration_ms",
+            "model"
+          ]
+        }
+      }
+    },
+    "required": [
+      "v",
+      "since",
+      "until",
+      "label",
+      "count",
+      "truncated",
+      "events"
+    ]
+  }
+}

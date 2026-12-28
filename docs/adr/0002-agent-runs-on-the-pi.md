@@ -2,7 +2,7 @@
 
 **Status:** proposed · **Date:** 2026-08 · **Revised:** 2026-12
 
-**Implementation:** provider layer only ([docs/agent.md](../agent.md)), agent not started.
+**Implementation:** provider layer and read-only tools ([docs/agent.md](../agent.md)), agent not started.
 
 ## Context
 The Edge Ops Copilot agent could run on the Pi or in the cloud (Lambda,
