@@ -78,7 +78,8 @@ in `src/edge/agent/schemas/<tool>.json`.
 Rules of the contracts, version 1:
 
 - Every output has `"v": 1`. Adding a field keeps the version, removing or
-  changing one raises it, as in [mqtt.md](mqtt.md).
+  changing one raises it, as in [mqtt.md](mqtt.md). Details:
+  [ADR 0006](adr/0006-tool-contracts-and-versioning.md).
 - Times need an offset. A time without one is rejected instead of guessed.
   Outputs are always UTC and written with `+00:00`.
 - Ranges include `since` and exclude `until`.
