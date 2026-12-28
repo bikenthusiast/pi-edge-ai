@@ -71,7 +71,12 @@ change both together.
 
 ## Broker setup on the Pi
 
-`scripts/bootstrap_pi.sh` installs Mosquitto. Mosquitto 2.x only listens on
+`scripts/bootstrap_pi.sh` installs Mosquitto, unless something already listens on
+port 1883, for example a Mosquitto container next to Home Assistant. In that case
+the existing broker is used and its own configuration applies instead of the
+files below.
+
+Mosquitto 2.x only listens on
 localhost by default, so the LAN side needs a config. Two listeners keep the
 local pipeline simple and the network side locked down:
 

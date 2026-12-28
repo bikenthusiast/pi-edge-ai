@@ -9,9 +9,19 @@ if [[ "$(uname -m)" != "aarch64" ]]; then
   echo "Warning: $(uname -m) detected. ai-edge-litert has no 32-bit wheels." >&2
 fi
 
+packages=(python3-venv python3-opencv v4l-utils mosquitto-clients)
+
+# Install a broker only if nothing listens on the MQTT port yet. On a Pi shared
+# with Home Assistant, Mosquitto often runs in a container already, and a second
+# one could not bind the port. See docs/mqtt.md.
+if [[ -n "$(ss -Hltn 'sport = :1883')" ]]; then
+  echo "Port 1883 is in use: keeping the existing MQTT broker."
+else
+  packages+=(mosquitto)
+fi
+
 sudo apt-get update
-sudo apt-get install -y python3-venv python3-opencv v4l-utils \
-  mosquitto mosquitto-clients   # MQTT broker + CLI, see docs/mqtt.md
+sudo apt-get install -y "${packages[@]}"
 
 # --system-site-packages is what makes the apt build of OpenCV (and picamera2)
 # visible inside the venv. Without it you would rebuild OpenCV via pip.
