@@ -31,6 +31,7 @@ pi-edge-ai/
 │   │   ├── classify.py            # CLI
 │   │   └── camera.py              # needs hardware
 │   ├── events/
+│   │   ├── demo.py                # invented events for trying the tools
 │   │   └── store.py               # SQLite event log
 │   └── agent/                     # provider layer, see docs/agent.md
 │       ├── config.py              # provider settings from a private env file

@@ -29,7 +29,7 @@ flowchart LR
 | `edge.agent.config` | choose the provider, read and validate its settings | no |
 | `edge.agent.provider` | build the Chat Completions model, remove the trace upload | yes, imported lazily |
 | `edge.agent.check` | two short requests with one tool call | yes, imported lazily |
-| `edge.agent.tools` | four read-only tools over the event log | no |
+| `edge.agent.tools` | six read-only tools over the event log | no |
 
 ## Configuration
 
@@ -65,7 +65,7 @@ missing.
 
 ## Tools
 
-`EventTools(db)` offers four methods. Each has a contract with input and output
+`EventTools(db)` offers six methods. Each has a contract with input and output
 in `src/edge/agent/schemas/<tool>.json`.
 
 | Tool | Answers | Limits |
@@ -74,6 +74,8 @@ in `src/edge/agent/schemas/<tool>.json`.
 | `summarise_events(since, until)` | counts per label | 50 labels, `total` counts all |
 | `models_used(since)` | which weights produced the events | |
 | `pipeline_status()` | current time, time of the last event | |
+| `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
+| `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |
 
 Rules of the contracts, version 1:
 
@@ -91,3 +93,30 @@ The database is opened with `mode=ro`, so SQLite itself refuses writes.
 `pipeline_status` only looks at the log and cannot tell a quiet camera from a
 stopped pipeline. It says so with `"running": null`. The retained MQTT status
 could fill this in later without a new version.
+
+### Time series
+
+The tools compute, the model only explains. `unusual_periods` uses a fixed rule:
+
+1. **Usual** is the median. With at least five complete days, a 15-minute or
+   hourly bucket is compared with the same time on the other days, otherwise
+   with all buckets. `baseline` says which.
+2. **Unusual** is more than three spreads away. The spread is the largest of the
+   robust deviation (1.4826 × MAD), the square root of the median and 1.
+3. Incomplete buckets and the time before the first event are left out. Below
+   five buckets the answer is `"enough_data": false`.
+
+Limits to know:
+
+- `low` can mean a quiet day or a stopped pipeline, the log does not tell.
+- With a median of nine or less, a bucket can never be reported as `low`.
+- Weekdays and weekends are not told apart.
+- Chance alone produces up to about one report per week of hourly buckets
+  (simulated with random events). A single hit is a hint, not a proof.
+- Buckets are counted from `since`. Pass local midnight to get local days; on the
+  days when the clocks change, a `day` is still 24 hours.
+
+### Trying it without a camera
+
+`python -m edge.events.demo demo.db` writes seven days of invented events, marked
+with `source="demo"`, including one burst.

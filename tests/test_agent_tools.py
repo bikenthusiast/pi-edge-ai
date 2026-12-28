@@ -29,6 +29,10 @@ CALLS = {
     "summarise_events": {"since": SINCE, "until": UNTIL},
     "models_used": {"since": SINCE},
     "pipeline_status": {},
+    "event_rate": {"since": SINCE, "until": UNTIL, "bucket": "hour",
+                   "label": None},
+    "unusual_periods": {"since": SINCE, "until": UNTIL, "bucket": "hour",
+                        "label": None},
 }
 
 
@@ -204,3 +208,132 @@ def test_status_never_claims_to_know_whether_the_pipeline_runs(db):
     status = EventTools(db).pipeline_status()
     assert 299 <= status["seconds_since_last_event"] <= 330
     assert empty["running"] is None and status["running"] is None
+
+
+# -- time series ----------------------------------------------------------- #
+
+DAY = timedelta(days=1)
+MIDNIGHT = datetime(2026, 12, 21, tzinfo=UTC)
+
+
+def series(path, counts, *, start=MIDNIGHT, width=timedelta(hours=1)):
+    """A log with the given number of events per bucket."""
+    store = EventStore(path)
+    store.conn.execute("BEGIN")
+    for i, count in enumerate(counts):
+        for n in range(count):
+            store.record("tabby", 0.9, ts=start + i * width + n * width / 100)
+    store.conn.execute("COMMIT")
+    store.close()
+    return EventTools(path, clock=lambda: MIDNIGHT + 30 * DAY)
+
+
+def span(days, start=MIDNIGHT):
+    return start.isoformat(), (start + days * DAY).isoformat()
+
+
+def test_rate_fills_gaps_and_adds_up(filled):
+    tools = EventTools(filled, clock=lambda: T0 + DAY)
+    rate = tools.event_rate("2026-12-28T08:00:00Z", "2026-12-28T11:00:00Z")
+    assert [entry["count"] for entry in rate["buckets"]] == [0, 4, 0]
+    assert rate["total"] == 4
+    assert not any(entry["partial"] for entry in rate["buckets"])
+    only = tools.event_rate("2026-12-28T08:00:00Z", "2026-12-28T11:00:00Z",
+                            label="tabby")
+    assert only["total"] == 2
+
+
+def test_event_on_a_boundary_is_in_the_later_bucket(db):
+    store = EventStore(db)
+    for ms in (0, 899_999, 900_000):
+        store.record("tabby", 0.9, ts=T0 + timedelta(milliseconds=ms))
+    store.close()
+    tools = EventTools(db, clock=lambda: T0 + DAY)
+    rate = tools.event_rate("2026-12-28T09:00:00Z", "2026-12-28T09:30:00Z", "15min")
+    assert [entry["count"] for entry in rate["buckets"]] == [2, 1]
+
+
+def test_buckets_start_at_since_so_local_days_work(db):
+    store = EventStore(db)
+    store.record("tabby", 0.9, ts=datetime(2026, 12, 27, 23, 30, tzinfo=UTC))
+    store.close()
+    # 23:30 UTC on the 27th is 00:30 on the 28th in Berlin.
+    rate = EventTools(db, clock=lambda: T0 + 9 * DAY).event_rate(
+        "2026-12-27T00:00:00+01:00", "2026-12-29T00:00:00+01:00", "day")
+    assert [entry["count"] for entry in rate["buckets"]] == [0, 1]
+
+
+def test_running_bucket_is_partial_and_the_future_is_missing(filled):
+    tools = EventTools(filled, clock=lambda: T0 + timedelta(minutes=30))
+    rate = tools.event_rate("2026-12-28T08:00:00Z", "2026-12-28T20:00:00Z")
+    assert [entry["partial"] for entry in rate["buckets"]] == [False, True]
+    assert tools.event_rate("2027-01-01T00:00:00Z",
+                            "2027-01-02T00:00:00Z")["buckets"] == []
+
+
+def test_too_many_buckets_and_unknown_width_are_explained(filled):
+    tools = EventTools(filled)
+    week = span(7)
+    assert len(tools.event_rate(*week)["buckets"]) == agent_tools.MAX_BUCKETS
+    with pytest.raises(ToolInputError, match="larger bucket"):
+        tools.event_rate(*week, "15min")
+    with pytest.raises(ToolInputError, match="15min, hour, day"):
+        tools.unusual_periods(*week, "minute")
+
+
+@pytest.mark.parametrize("tool", ["event_rate", "unusual_periods"])
+def test_bucket_names_in_schema_and_code_agree(tool):
+    bucket = load_schema(tool)["input"]["properties"]["bucket"]
+    assert bucket["enum"] == list(agent_tools.BUCKETS)
+
+
+def test_daily_rhythm_is_normal_but_a_burst_is_not(db):
+    day = [0] * 6 + [4] * 16 + [0] * 2
+    week = day * 7
+    week[3 * 24 + 2] = 12                       # 12 events in the middle of a night
+    result = series(db, week).unusual_periods(*span(7))
+    assert result["baseline"] == "same_time_of_day"
+    assert [(p["start"], p["direction"], p["usual"]) for p in result["periods"]] == [
+        ("2026-12-24T02:00:00.000+00:00", "high", 0)]
+
+
+def test_an_outage_shows_up_as_low(db):
+    week = [20] * 24 * 7
+    week[100] = 0
+    periods = series(db, week).unusual_periods(*span(7))["periods"]
+    assert [(p["count"], p["direction"]) for p in periods] == [(0, "low")]
+
+
+def test_one_or_two_extra_events_are_not_unusual(db):
+    result = series(db, [0, 1, 0, 2, 0, 3, 0, 1, 0, 0]).unusual_periods(*span(0.5))
+    assert result["periods"] == []
+
+
+def test_too_little_data_is_said_openly(db):
+    result = series(db, [1, 30, 1]).unusual_periods(
+        MIDNIGHT.isoformat(), (MIDNIGHT + timedelta(hours=3)).isoformat())
+    assert (result["enough_data"], result["compared"]) == (False, 3)
+    assert result["periods"] == []
+
+
+def test_time_before_the_first_event_does_not_count(db):
+    tools = series(db, [20] * 10, start=MIDNIGHT + 5 * DAY, width=DAY)
+    result = tools.unusual_periods(*span(15), "day")
+    assert result["compared"] == 10
+    assert result["periods"] == []
+
+
+def test_demo_log_is_marked_and_contains_a_findable_burst(tmp_path):
+    from edge.events import demo
+
+    now = datetime(2026, 12, 28, 12, 20, tzinfo=UTC)
+    path = tmp_path / "demo.db"
+    store = EventStore(path)
+    demo.fill(store, now)
+    assert {event.source for event in store.query(limit=10_000)} == {"demo"}
+    store.close()
+    tools = EventTools(path, clock=lambda: now)
+    result = tools.unusual_periods("2026-12-21T12:00:00Z", "2026-12-28T12:00:00Z")
+    assert [period["start"] for period in result["periods"]] == [
+        "2026-12-27T06:00:00.000+00:00"]
+    assert demo.main([str(path)]) == 1

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "unusual_periods",
+  "version": 1,
+  "description": "Find time buckets with clearly more or fewer events than usual, strongest first. The rule is fixed and computed here, do not add own statistics. low can also mean that the pipeline was not running.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Start, inclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "until": {
+        "type": "string",
+        "description": "End, exclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "bucket": {
+        "type": "string",
+        "enum": [
+          "15min",
+          "hour",
+          "day"
+        ],
+        "description": "Width of a bucket. Buckets start at since, so pass local midnight to get local days. At most 168 buckets per call"
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Exact label, or null for all"
+      }
+    },
+    "required": [
+      "since",
+      "until",
+      "bucket",
+      "label"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "until": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "bucket": {
+        "type": "string"
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "enough_data": {
+        "type": "boolean",
+        "description": "false = too few complete buckets to say anything; an empty list then does not mean normal"
+      },
+      "compared": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Number of complete buckets that were compared"
+      },
+      "baseline": {
+        "type": "string",
+        "description": "What usual refers to: same_time_of_day or all_periods. all_periods ignores the difference between day and night"
+      },
+      "truncated": {
+        "type": "boolean",
+        "description": "true if there is more than was returned"
+      },
+      "periods": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "usual": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Median of the compared buckets"
+            },
+            "direction": {
+              "type": "string",
+              "description": "high or low"
+            }
+          },
+          "required": [
+            "start",
+            "count",
+            "usual",
+            "direction"
+          ]
+        }
+      }
+    },
+    "required": [
+      "v",
+      "since",
+      "until",
+      "bucket",
+      "label",
+      "enough_data",
+      "compared",
+      "baseline",
+      "truncated",
+      "periods"
+    ]
+  }
+}
