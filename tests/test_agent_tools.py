@@ -7,6 +7,7 @@ import inspect
 import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
@@ -29,6 +30,7 @@ CALLS = {
     "summarise_events": {"since": SINCE, "until": UNTIL},
     "models_used": {"since": SINCE},
     "pipeline_status": {},
+    "resolve_period": {"period": "week", "date": "today"},
     "event_rate": {"since": SINCE, "until": UNTIL, "bucket": "hour",
                    "label": None},
     "unusual_periods": {"since": SINCE, "until": UNTIL, "bucket": "hour",
@@ -72,7 +74,8 @@ def test_schema_matches_the_method(tool):
     schema = load_schema(tool)
     Draft202012Validator.check_schema(schema["input"])
     Draft202012Validator.check_schema(schema["output"])
-    assert (schema["name"], schema["version"]) == (tool, agent_tools.SCHEMA_VERSION)
+    assert schema["name"] == tool
+    assert schema["output"]["properties"]["v"]["const"] == schema["version"]
     parameters = list(inspect.signature(getattr(EventTools(), tool)).parameters)
     assert list(schema["input"]["properties"]) == parameters
 
@@ -87,9 +90,9 @@ def test_output_follows_the_contract(request, fixture, tool):
 
 
 @pytest.mark.parametrize("tool", TOOL_NAMES)
-def test_v1_consumer_accepts_added_fields_but_not_removed_ones(filled, tool):
+def test_consumer_accepts_added_fields_but_not_removed_ones(filled, tool):
     result = getattr(EventTools(filled), tool)(**CALLS[tool])
-    newer = copy.deepcopy(result) | {"added_in_v1_1": True}
+    newer = copy.deepcopy(result) | {"added_later": True}
     check(tool, "output", newer)
 
     for key in result:
@@ -293,8 +296,9 @@ def test_daily_rhythm_is_normal_but_a_burst_is_not(db):
     week[3 * 24 + 2] = 12                       # 12 events in the middle of a night
     result = series(db, week).unusual_periods(*span(7))
     assert result["baseline"] == "same_time_of_day"
-    assert [(p["start"], p["direction"], p["usual"]) for p in result["periods"]] == [
-        ("2026-12-24T02:00:00.000+00:00", "high", 0)]
+    assert [(p["start"][:16], p["end"][:16], p["direction"], p["usual"])
+            for p in result["periods"]] == [
+        ("2026-12-24T02:00", "2026-12-24T03:00", "high", 0)]
 
 
 def test_an_outage_shows_up_as_low(db):
@@ -337,3 +341,89 @@ def test_demo_log_is_marked_and_contains_a_findable_burst(tmp_path):
     assert [period["start"] for period in result["periods"]] == [
         "2026-12-27T06:00:00.000+00:00"]
     assert demo.main([str(path)]) == 1
+
+
+# -- periods --------------------------------------------------------------- #
+
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def periods(*moment):
+    now = datetime(*moment, tzinfo=BERLIN)
+    tools = EventTools(clock=lambda: now.astimezone(UTC), timezone=BERLIN)
+
+    def limits(period, date="today"):
+        result = tools.resolve_period(period, date)
+        return result["since"][:16] + result["since"][-6:], result["until"][:16]
+    return tools, limits
+
+
+def test_times_come_back_in_the_configured_zone(filled):
+    tools = EventTools(filled, timezone=BERLIN)
+    event = tools.query_events(SINCE, UNTIL)["events"][-1]
+    assert event["ts"] == "2026-12-28T10:00:00.000+01:00"
+    assert tools.summarise_events(SINCE, UNTIL)["labels"][0]["first_seen"].endswith(
+        "+01:00")
+
+
+def test_calendar_periods():
+    _, limits = periods(2026, 12, 29, 11, 7)                       # a Tuesday
+    assert limits("day") == ("2026-12-29T00:00+01:00", "2026-12-29T11:07")
+    assert limits("morning") == ("2026-12-29T06:00+01:00", "2026-12-29T11:07")
+    assert limits("day", "yesterday") == (
+        "2026-12-28T00:00+01:00", "2026-12-29T00:00")
+    assert limits("evening", "2026-12-24") == (
+        "2026-12-24T18:00+01:00", "2026-12-24T22:00")
+    assert limits("night") == ("2026-12-28T22:00+01:00", "2026-12-29T06:00")
+    assert limits("week") == ("2026-12-28T00:00+01:00", "2026-12-29T11:07")
+    assert limits("previous_week") == (
+        "2026-12-21T00:00+01:00", "2026-12-28T00:00")
+
+
+def test_last_days_start_at_midnight_and_fit_into_the_limit(filled):
+    tools, limits = periods(2026, 12, 29, 11, 7)
+    assert limits("last_hour") == ("2026-12-29T10:07+01:00", "2026-12-29T11:07")
+    assert limits("last_24_hours")[0] == "2026-12-28T12:00+01:00"
+    assert limits("last_7_days") == ("2026-12-23T00:00+01:00", "2026-12-29T11:07")
+    assert limits("last_30_days")[0] == "2026-11-30T00:00+01:00"
+    week = tools.resolve_period("last_7_days")
+    tools.db = filled
+    rate = tools.event_rate(week["since"], week["until"])
+    assert len(rate["buckets"]) == 6 * 24 + 12
+
+
+def test_model_start_does_not_depend_on_the_range(db):
+    store = EventStore(db)
+    for day in (0, 5):
+        store.record("tabby", 0.9, model="m", ts=MIDNIGHT + day * DAY)
+    store.close()
+    model = EventTools(db).models_used((MIDNIGHT + 4 * DAY).isoformat())["models"][0]
+    assert model["in_use_since"].startswith("2026-12-21")
+    assert model["first_seen"].startswith("2026-12-26")
+
+
+def test_days_with_a_clock_change():
+    _, limits = periods(2027, 3, 29, 12, 0)
+    assert limits("day", "2027-03-28") == (
+        "2027-03-28T00:00+01:00", "2027-03-29T00:00")
+    assert limits("day", "2027-03-29")[0] == "2027-03-29T00:00+02:00"
+
+
+def test_period_in_the_future_is_marked():
+    tools, _ = periods(2026, 12, 29, 11, 7)
+    evening = tools.resolve_period("evening")
+    assert evening["not_started"] and evening["until"] > evening["since"]
+    assert not tools.resolve_period("day")["not_started"]
+
+
+def test_bad_periods_are_explained():
+    tools, _ = periods(2026, 12, 29, 11, 7)
+    with pytest.raises(ToolInputError, match="previous_week"):
+        tools.resolve_period("brunch")
+    with pytest.raises(ToolInputError, match="YYYY-MM-DD"):
+        tools.resolve_period("day", "last Tuesday")
+
+
+def test_period_names_in_schema_and_code_agree():
+    period = load_schema("resolve_period")["input"]["properties"]["period"]
+    assert period["enum"] == list(agent_tools.PERIODS)

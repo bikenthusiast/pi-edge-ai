@@ -1,8 +1,10 @@
 # ADR 0002 — The agent runs on the Pi, not in the cloud
 
-**Status:** proposed · **Date:** 2026-08 · **Revised:** 2026-12
+**Status:** accepted · **Date:** 2026-08 · **Revised:** 2026-12
 
-**Implementation:** provider layer and read-only tools ([docs/agent.md](../agent.md)), agent not started.
+**Implementation:** `edge.agent.ask` runs the loop on the Pi with read-only
+tools and a local trace per run, see [docs/agent.md](../agent.md). GPIO and
+camera tools and retrieval do not exist yet.
 
 ## Context
 The Edge Ops Copilot agent could run on the Pi or in the cloud (Lambda,
@@ -32,8 +34,8 @@ goes to the cloud, to Azure Foundry or Bedrock depending on configuration.
   with the implementation.
 - Two cloud accounts mean twice the cost risk: budget alarms in both.
 - If the network is down, the vision pipeline keeps working and only the
-  reasoning layer fails. This is intended and will be tested with the
-  implementation.
+  reasoning layer fails. This is intended; a test covers the agent's side: it
+  reports the unreachable endpoint and traces the run.
 
 ## Rejected alternatives
 - **Bedrock Agents Classic:** closed to new customers since 2026-07-30.

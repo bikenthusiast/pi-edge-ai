@@ -19,6 +19,9 @@ HOST="${PI_HOST:-$(. ./pi.env && echo "$PI_HOST")}"
 REMOTE="${PI_PATH:-$(. ./pi.env && echo "$PI_PATH")}"
  
 echo "Deploying to ${HOST}:${REMOTE}"
+
+# The Pi has no .git. The agent's traces record this commit (ADR 0006).
+git describe --always --dirty --exclude='*' > src/edge/COMMIT
  
 rsync -az --delete \
   --exclude='__pycache__/' \

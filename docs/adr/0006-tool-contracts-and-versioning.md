@@ -51,11 +51,12 @@ run again before results are compared.
   changed that are not.
 
 ## Consequences
-- `tools.py` currently uses one constant, `SCHEMA_VERSION`, for all tools. The
-  first breaking change replaces it with the version from the tool's schema.
+- `tools.py` takes the version of each tool from its schema. The six first tools
+  are at version 2: their times are no longer UTC but in the configured zone.
 - Output schemas must not set `additionalProperties: false`, otherwise every
   addition would be breaking. A contract test covers the top level.
-- The trace format and the evaluation report have to record the commit.
+- Traces record the commit (`scripts/deploy.sh` writes it for the Pi). The
+  evaluation report has to do the same.
 - Revisit when a consumer outside this repository uses the tools, for example
   through an MCP server. Then the old version has to stay until that consumer
   has moved.

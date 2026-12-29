@@ -1,7 +1,7 @@
-# Agent: provider layer and tools
+# Agent
 
-**Status:** the provider layer and the read-only tools exist. The agent loop
-that connects them and the local trace files do not yet.
+**Status:** the agent answers questions about the event log on the Pi. Azure
+Foundry is the active provider, Bedrock is prepared but untested.
 
 The agent loop will run on the Pi and only send model requests to the cloud
 ([ADR 0002](adr/0002-agent-runs-on-the-pi.md)). Which cloud answers is a matter
@@ -15,13 +15,13 @@ flowchart LR
         SEL["EDGE_AGENT_PROVIDER<br/>or --provider"] --> CFG
         CFG -->|ProviderSettings| PRV["provider.py<br/>build_model()"]
         PRV --> CHK["check.py<br/>end-to-end check"]
-        PRV -.-> AG["Agent loop"]
-        AG -.-> TL["tools.py<br/>read-only"]
+        PRV --> AG["ask.py<br/>agent loop"]
+        AG --> TL["tools.py<br/>read-only"]
         TL -->|mode=ro| DB[("events.db")]
-        AG -.-> TR["traces, JSONL"]
+        AG --> TR["traces.jsonl"]
     end
-    CHK -->|HTTPS| AZ["Azure AI Foundry<br/>EU data zone"]
-    CHK -->|HTTPS| BR["AWS Bedrock"]
+    PRV -->|HTTPS| AZ["Azure AI Foundry<br/>EU data zone"]
+    PRV -.->|HTTPS| BR["AWS Bedrock"]
 ```
 
 | Module | Job | Needs the SDK |
@@ -29,7 +29,44 @@ flowchart LR
 | `edge.agent.config` | choose the provider, read and validate its settings | no |
 | `edge.agent.provider` | build the Chat Completions model, remove the trace upload | yes, imported lazily |
 | `edge.agent.check` | two short requests with one tool call | yes, imported lazily |
-| `edge.agent.tools` | six read-only tools over the event log | no |
+| `edge.agent.tools` | read-only tools over the event log | no |
+| `edge.agent.ask` | the agent loop and its command line | yes, imported lazily |
+| `edge.agent.tracing` | one JSON line per run | yes, imported lazily |
+
+## Ask a question
+
+```bash
+make ask-pi Q="What did the camera see this morning?"
+make ask-pi Q="Was there unusual activity in the last 7 days?" DB=demo.db
+```
+
+or on the Pi `.venv/bin/python -m edge.agent.ask "..."`. Below the answer are the
+tools and periods that were really queried. They come from the trace, not from
+the model.
+
+- At most six rounds per question, then the run stops with an error.
+- Relative times are resolved by a tool in the zone `EDGE_AGENT_TIMEZONE`,
+  default `Europe/Berlin`.
+- The cloud receives the question and the tool results: labels, times, numbers.
+  No images and no notes.
+- Exit code 1 means that there is no answer, 2 that the configuration, the log or
+  an installation is missing.
+
+## Traces
+
+Each run, failed ones included, appends one line to `traces.jsonl` in the
+current directory (`--traces` changes that). Only the owner can read the file.
+
+| Field | Content |
+|---|---|
+| `v`, `ts`, `commit` | trace version, time, deployed commit |
+| `provider`, `model`, `db`, `question` | what was asked, with which model, about which log |
+| `steps` | model calls with tokens and duration, tool calls with arguments, result and duration |
+| `input_tokens`, `output_tokens`, `latency_ms` | totals |
+| `answer`, `error` | one of the two is `null` |
+
+The file is not rotated. The last run, readable:
+`tail -n 1 traces.jsonl | python3 -m json.tool`.
 
 ## Configuration
 
@@ -65,25 +102,26 @@ missing.
 
 ## Tools
 
-`EventTools(db)` offers six methods. Each has a contract with input and output
+`EventTools(db)` offers seven methods. Each has a contract with input and output
 in `src/edge/agent/schemas/<tool>.json`.
 
 | Tool | Answers | Limits |
 |---|---|---|
 | `query_events(since, until, label, limit)` | single events, newest first | 100 events |
 | `summarise_events(since, until)` | counts per label | 50 labels, `total` counts all |
-| `models_used(since)` | which weights produced the events | |
+| `models_used(since)` | which weights produced the events, and since when each is in use | |
 | `pipeline_status()` | current time, time of the last event | |
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
 | `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |
+| `resolve_period(period, date)` | "this morning" or "last week" as `since` and `until` | |
 
-Rules of the contracts, version 1:
+Rules of the contracts:
 
-- Every output has `"v": 1`. Adding a field keeps the version, removing or
+- Every output has its version in `"v"`. Adding a field keeps the version, removing or
   changing one raises it, as in [mqtt.md](mqtt.md). Details:
   [ADR 0006](adr/0006-tool-contracts-and-versioning.md).
 - Times need an offset. A time without one is rejected instead of guessed.
-  Outputs are always UTC and written with `+00:00`.
+  Outputs have the offset of the configured zone (UTC until version 1).
 - Ranges include `since` and exclude `until`.
 - `truncated` says when there is more than was returned.
 - `note` is not returned: free text does not belong in a prompt.

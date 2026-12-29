@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "query_events",
-  "version": 1,
+  "version": 2,
   "description": "List single events in a time range, newest first. For counts use summarise_events.",
   "input": {
     "type": "object",
@@ -40,17 +40,17 @@
     "type": "object",
     "properties": {
       "v": {
-        "const": 1
+        "const": 2
       },
       "since": {
         "type": "string",
         "format": "date-time",
-        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
       },
       "until": {
         "type": "string",
         "format": "date-time",
-        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
       },
       "label": {
         "type": [
@@ -78,7 +78,7 @@
             "ts": {
               "type": "string",
               "format": "date-time",
-              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+              "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
             },
             "label": {
               "type": "string"

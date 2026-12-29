@@ -1,7 +1,7 @@
 """Read-only tools over the event log, with versioned contracts.
 
-Pure Python over SQLite: no SDK, no model, no network. The agent loop will
-register these methods as tools; until then the tests are their only caller.
+Pure Python over SQLite: no SDK, no model, no network. edge.agent.ask registers
+these methods as tools.
 
 Design notes
 ------------
@@ -10,8 +10,9 @@ Design notes
 * Every call opens its own connection. The SDK may run tools in worker threads,
   and SQLite connections must not cross threads.
 * Each tool has a contract in schemas/<tool>.json. Outputs carry "v"; adding a
-  field keeps the version, removing or changing one raises it (as in
-  docs/mqtt.md).
+  field keeps the version, removing or changing one raises it (ADR 0006).
+* Times go out in the configured time zone, so that the model can repeat them
+  as they are. Converting between zones is not a job for a language model.
 * Results are capped: every row returned is paid for in tokens.
 """
 
@@ -20,17 +21,17 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from pathlib import Path
 from statistics import median
 from typing import Any
 
 from edge.events.store import EventStore
 
-SCHEMA_VERSION = 1
 SCHEMA_DIR = Path(__file__).with_name("schemas")
 TOOL_NAMES = ("query_events", "summarise_events", "models_used",
-              "pipeline_status", "event_rate", "unusual_periods")
+              "pipeline_status", "event_rate", "unusual_periods",
+              "resolve_period")
 
 MAX_EVENTS = 100
 MAX_LABELS = 50
@@ -43,6 +44,14 @@ BUCKETS = {"15min": timedelta(minutes=15), "hour": timedelta(hours=1),
 # unusual_periods needs this many values to call something normal.
 MIN_COMPARED = 5
 
+# Local wall-clock hours. A night starts on the evening before.
+DAY_PARTS = {"day": (0, 24), "morning": (6, 12), "afternoon": (12, 18),
+             "evening": (18, 22), "night": (-2, 6)}
+ROLLING = {"last_hour": timedelta(hours=1), "last_24_hours": timedelta(days=1)}
+LAST_DAYS = {"last_7_days": 7, "last_30_days": 30}         # today included
+PERIODS = (*ROLLING, *LAST_DAYS, "all", *DAY_PARTS, "week", "previous_week")
+BEGINNING = datetime(2000, 1, 1, tzinfo=UTC)
+
 
 class ToolInputError(ValueError):
     """An argument breaks the contract. The message is written for the model."""
@@ -53,6 +62,9 @@ def load_schema(tool: str) -> dict[str, Any]:
     if tool not in TOOL_NAMES:
         raise KeyError(tool)
     return json.loads((SCHEMA_DIR / f"{tool}.json").read_text("utf-8"))
+
+
+VERSIONS = {tool: load_schema(tool)["version"] for tool in TOOL_NAMES}
 
 
 def _parse(name: str, text: str) -> datetime:
@@ -73,17 +85,21 @@ def _parse_range(since: str, until: str) -> tuple[datetime, datetime]:
     return start, end
 
 
-def _iso(moment: datetime) -> str:
-    return moment.astimezone(UTC).isoformat(timespec="milliseconds")
-
-
 class EventTools:
     """The agent's view of one event log."""
 
     def __init__(self, db: Path | str = "events.db", *,
-                 clock: Callable[[], datetime] = lambda: datetime.now(UTC)):
+                 clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+                 timezone: tzinfo = UTC):
         self.db = Path(db)
+        self.timezone = timezone
         self._clock = clock
+
+    def _iso(self, moment: datetime | str) -> str:
+        """Format a time, or a time string from the log, in the local zone."""
+        if isinstance(moment, str):
+            moment = datetime.fromisoformat(moment)
+        return moment.astimezone(self.timezone).isoformat(timespec="milliseconds")
 
     @contextmanager
     def _store(self) -> Iterator[EventStore]:
@@ -109,15 +125,15 @@ class EventTools:
                                  limit=limit + 1)
         shown = events[:limit]
         return {
-            "v": SCHEMA_VERSION,
-            "since": _iso(start),
-            "until": _iso(end),
+            "v": VERSIONS["query_events"],
+            "since": self._iso(start),
+            "until": self._iso(end),
             "label": label,
             "count": len(shown),
             "truncated": len(events) > limit,
             # `note` is left out on purpose: free text does not belong in a
             # prompt.
-            "events": [{"id": event.id, "ts": _iso(event.ts),
+            "events": [{"id": event.id, "ts": self._iso(event.ts),
                         "label": event.label, "score": round(event.score, 3),
                         "source": event.source, "duration_ms": event.duration_ms,
                         "model": event.model} for event in shown],
@@ -129,15 +145,15 @@ class EventTools:
         with self._store() as store:
             rows = store.summarise(since=start, until=end)
         return {
-            "v": SCHEMA_VERSION,
-            "since": _iso(start),
-            "until": _iso(end),
+            "v": VERSIONS["summarise_events"],
+            "since": self._iso(start),
+            "until": self._iso(end),
             "total": sum(row["n"] for row in rows),
             "truncated": len(rows) > MAX_LABELS,
             "labels": [{"label": row["label"], "count": row["n"],
                         "avg_score": round(row["avg_score"], 3),
-                        "first_seen": row["first_seen"],
-                        "last_seen": row["last_seen"]}
+                        "first_seen": self._iso(row["first_seen"]),
+                        "last_seen": self._iso(row["last_seen"])}
                        for row in rows[:MAX_LABELS]],
         }
 
@@ -146,12 +162,15 @@ class EventTools:
         start = _parse("since", since)
         with self._store() as store:
             rows = store.models_used(since=start)
+            ever = {row["model"]: row["first_seen"]
+                    for row in store.models_used()}
         return {
-            "v": SCHEMA_VERSION,
-            "since": _iso(start),
+            "v": VERSIONS["models_used"],
+            "since": self._iso(start),
             "models": [{"model": row["model"], "count": row["n"],
-                        "first_seen": row["first_seen"],
-                        "last_seen": row["last_seen"]} for row in rows],
+                        "in_use_since": self._iso(ever[row["model"]]),
+                        "first_seen": self._iso(row["first_seen"]),
+                        "last_seen": self._iso(row["last_seen"])} for row in rows],
         }
 
     def pipeline_status(self) -> dict[str, Any]:
@@ -161,9 +180,9 @@ class EventTools:
         now = self._clock()
         last = latest[0].ts if latest else None
         return {
-            "v": SCHEMA_VERSION,
-            "now": _iso(now),
-            "last_event_ts": _iso(last) if last else None,
+            "v": VERSIONS["pipeline_status"],
+            "now": self._iso(now),
+            "last_event_ts": self._iso(last) if last else None,
             "seconds_since_last_event":
                 max(0.0, round((now - last).total_seconds(), 1)) if last else None,
             # Honest answer: a quiet camera and a stopped pipeline look alike
@@ -201,13 +220,13 @@ class EventTools:
         start, end = _parse_range(since, until)
         buckets = self._buckets(start, end, bucket, label)
         return {
-            "v": SCHEMA_VERSION,
-            "since": _iso(start),
-            "until": _iso(end),
+            "v": VERSIONS["event_rate"],
+            "since": self._iso(start),
+            "until": self._iso(end),
             "bucket": bucket,
             "label": label,
             "total": sum(entry["count"] for entry in buckets),
-            "buckets": [entry | {"start": _iso(entry["start"])}
+            "buckets": [entry | {"start": self._iso(entry["start"])}
                         for entry in buckets],
         }
 
@@ -254,15 +273,17 @@ class EventTools:
             distance = (entry["count"] - usual) / max(deviation, usual ** 0.5, 1.0)
             if abs(distance) > 3:
                 found.append((abs(distance), {
-                    "start": _iso(entry["start"]), "count": entry["count"],
+                    "start": self._iso(entry["start"]),
+                    "end": self._iso(entry["start"] + width),
+                    "count": entry["count"],
                     "usual": usual,
                     "direction": "high" if distance > 0 else "low"}))
 
         found.sort(key=lambda item: item[0], reverse=True)
         return {
-            "v": SCHEMA_VERSION,
-            "since": _iso(start),
-            "until": _iso(end),
+            "v": VERSIONS["unusual_periods"],
+            "since": self._iso(start),
+            "until": self._iso(end),
             "bucket": bucket,
             "label": label,
             "enough_data": len(usable) >= MIN_COMPARED,
@@ -271,3 +292,60 @@ class EventTools:
             "truncated": len(found) > MAX_PERIODS,
             "periods": [period for _, period in found[:MAX_PERIODS]],
         }
+
+    def resolve_period(self, period: str, date: str = "today") -> dict[str, Any]:
+        """Turn "this morning" into since and until, in the local time zone.
+
+        Pure calendar arithmetic, the log is not opened. Periods of several
+        days start at local midnight: otherwise a bucket of one day would run
+        from noon to noon and be reported under the wrong date.
+        """
+        now = self._clock().astimezone(self.timezone)
+        if period in ROLLING:
+            since, until = now.astimezone(UTC) - ROLLING[period], now
+            if period != "last_hour":
+                since = (since.replace(minute=0, second=0, microsecond=0)
+                         + timedelta(hours=1))
+        elif period in LAST_DAYS:
+            first = now.date() - timedelta(days=LAST_DAYS[period] - 1)
+            since, until = datetime.combine(first, time(), self.timezone), now
+        elif period == "all":
+            since, until = BEGINNING, now
+        elif period in PERIODS:
+            since, until = self._calendar_period(period, self._date(date, now))
+        else:
+            raise ToolInputError(f"period must be one of: {', '.join(PERIODS)}")
+
+        not_started = since >= now
+        return {
+            "v": VERSIONS["resolve_period"],
+            "period": period,
+            "timezone": str(self.timezone),
+            "now": self._iso(now),
+            "since": self._iso(since),
+            "until": self._iso(until if not_started else min(until, now)),
+            "not_started": not_started,
+        }
+
+    @staticmethod
+    def _date(text: str, now: datetime) -> date:
+        if text in ("today", "yesterday"):
+            return now.date() - timedelta(days=text == "yesterday")
+        try:
+            return date.fromisoformat(text)
+        except (TypeError, ValueError):
+            raise ToolInputError("date must be today, yesterday or YYYY-MM-DD, "
+                                 f"not {text!r}") from None
+
+    def _calendar_period(self, period: str, day: date) -> tuple[datetime, datetime]:
+        """Local wall-clock limits, correct on days when the clocks change."""
+        def at(days: int, hour: int) -> datetime:
+            days, hour = days + hour // 24, hour % 24
+            return datetime.combine(day + timedelta(days=days), time(hour),
+                                    self.timezone)
+
+        if period in DAY_PARTS:
+            start, end = DAY_PARTS[period]
+            return at(0, start), at(0, end)
+        monday = -day.weekday() - 7 * (period == "previous_week")
+        return at(monday, 0), at(monday + 7, 0)

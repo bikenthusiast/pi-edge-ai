@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "resolve_period",
+  "version": 1,
+  "description": "Turn a time expression into since and until for the other tools. Use it for every relative time such as today, this morning or last week. Do not calculate dates yourself.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "period": {
+        "type": "string",
+        "enum": [
+          "last_hour",
+          "last_24_hours",
+          "last_7_days",
+          "last_30_days",
+          "all",
+          "day",
+          "morning",
+          "afternoon",
+          "evening",
+          "night",
+          "week",
+          "previous_week"
+        ],
+        "description": "last_* and all end now. last_7_days and last_30_days are calendar days including today. day, morning (06-12), afternoon (12-18), evening (18-22), night (22-06, ending on the morning of date) and week (Monday to Sunday) refer to date. previous_week is the week before that. all is the whole log: use it for questions such as since when or ever"
+      },
+      "date": {
+        "type": "string",
+        "description": "today, yesterday or a date as YYYY-MM-DD. Ignored for last_* and all"
+      }
+    },
+    "required": [
+      "period",
+      "date"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "period": {
+        "type": "string"
+      },
+      "timezone": {
+        "type": "string"
+      },
+      "now": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
+      },
+      "until": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00. Never later than now, unless the period has not started yet"
+      },
+      "not_started": {
+        "type": "boolean",
+        "description": "true if the period lies in the future"
+      }
+    },
+    "required": [
+      "v",
+      "period",
+      "timezone",
+      "now",
+      "since",
+      "until",
+      "not_started"
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "pipeline_status",
-  "version": 1,
+  "version": 2,
   "description": "Current time and time of the last event. Cannot tell a quiet camera from a stopped pipeline.",
   "input": {
     "type": "object",
@@ -13,12 +13,12 @@
     "type": "object",
     "properties": {
       "v": {
-        "const": 1
+        "const": 2
       },
       "now": {
         "type": "string",
         "format": "date-time",
-        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
       },
       "last_event_ts": {
         "type": [
@@ -26,7 +26,7 @@
           "null"
         ],
         "format": "date-time",
-        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+        "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
       },
       "seconds_since_last_event": {
         "type": [

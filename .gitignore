@@ -13,6 +13,10 @@ models/*
 *.db
 *.sqlite3
 events.log
+traces.jsonl
+
+# Written by scripts/deploy.sh
+src/edge/COMMIT
 
 .env
 .DS_Store

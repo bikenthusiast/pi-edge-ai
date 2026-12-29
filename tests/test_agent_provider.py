@@ -82,6 +82,8 @@ def test_tool_round_trip_over_chat_completions(endpoint):
 
 def test_trace_upload_is_removed():
     from agents.tracing import get_trace_provider
+    from agents.tracing.processors import BatchTraceProcessor
 
     build_model(ProviderSettings("azure", "https://example.com/v1", "m", "k"))
-    assert not get_trace_provider()._multi_processor._processors
+    processors = get_trace_provider()._multi_processor._processors
+    assert not any(isinstance(p, BatchTraceProcessor) for p in processors)
