@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "models_used",
   "version": 2,
-  "description": "List which model weights produced events since a point in time. Scores of different models are not comparable.",
+  "description": "List which model weights produced events since a point in time. For since when a model is in use, read in_use_since. Scores of different models are not comparable.",
   "input": {
     "type": "object",
     "properties": {
@@ -39,10 +39,15 @@
               "type": "integer",
               "minimum": 0
             },
+            "in_use_since": {
+              "type": "string",
+              "format": "date-time",
+              "description": "First event of this model in the whole log, also if it is before since"
+            },
             "first_seen": {
               "type": "string",
               "format": "date-time",
-              "description": "ISO-8601 with the offset of the configured time zone, e.g. 2026-12-28T10:00:00.000+01:00"
+              "description": "First event of this model within the requested range only"
             },
             "last_seen": {
               "type": "string",
@@ -53,6 +58,7 @@
           "required": [
             "model",
             "count",
+            "in_use_since",
             "first_seen",
             "last_seen"
           ]

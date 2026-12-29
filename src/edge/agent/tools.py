@@ -47,9 +47,9 @@ MIN_COMPARED = 5
 # Local wall-clock hours. A night starts on the evening before.
 DAY_PARTS = {"day": (0, 24), "morning": (6, 12), "afternoon": (12, 18),
              "evening": (18, 22), "night": (-2, 6)}
-ROLLING = {"last_hour": timedelta(hours=1), "last_24_hours": timedelta(days=1),
-           "last_7_days": timedelta(days=7), "last_30_days": timedelta(days=30)}
-PERIODS = (*ROLLING, "all", *DAY_PARTS, "week", "previous_week")
+ROLLING = {"last_hour": timedelta(hours=1), "last_24_hours": timedelta(days=1)}
+LAST_DAYS = {"last_7_days": 7, "last_30_days": 30}         # today included
+PERIODS = (*ROLLING, *LAST_DAYS, "all", *DAY_PARTS, "week", "previous_week")
 BEGINNING = datetime(2000, 1, 1, tzinfo=UTC)
 
 
@@ -162,10 +162,13 @@ class EventTools:
         start = _parse("since", since)
         with self._store() as store:
             rows = store.models_used(since=start)
+            ever = {row["model"]: row["first_seen"]
+                    for row in store.models_used()}
         return {
             "v": VERSIONS["models_used"],
             "since": self._iso(start),
             "models": [{"model": row["model"], "count": row["n"],
+                        "in_use_since": self._iso(ever[row["model"]]),
                         "first_seen": self._iso(row["first_seen"]),
                         "last_seen": self._iso(row["last_seen"])} for row in rows],
         }
@@ -270,7 +273,9 @@ class EventTools:
             distance = (entry["count"] - usual) / max(deviation, usual ** 0.5, 1.0)
             if abs(distance) > 3:
                 found.append((abs(distance), {
-                    "start": self._iso(entry["start"]), "count": entry["count"],
+                    "start": self._iso(entry["start"]),
+                    "end": self._iso(entry["start"] + width),
+                    "count": entry["count"],
                     "usual": usual,
                     "direction": "high" if distance > 0 else "low"}))
 
@@ -291,8 +296,9 @@ class EventTools:
     def resolve_period(self, period: str, date: str = "today") -> dict[str, Any]:
         """Turn "this morning" into since and until, in the local time zone.
 
-        Pure calendar arithmetic, the log is not opened. Rolling periods of a
-        day or more start on a full hour, so hourly buckets stay readable.
+        Pure calendar arithmetic, the log is not opened. Periods of several
+        days start at local midnight: otherwise a bucket of one day would run
+        from noon to noon and be reported under the wrong date.
         """
         now = self._clock().astimezone(self.timezone)
         if period in ROLLING:
@@ -300,6 +306,9 @@ class EventTools:
             if period != "last_hour":
                 since = (since.replace(minute=0, second=0, microsecond=0)
                          + timedelta(hours=1))
+        elif period in LAST_DAYS:
+            first = now.date() - timedelta(days=LAST_DAYS[period] - 1)
+            since, until = datetime.combine(first, time(), self.timezone), now
         elif period == "all":
             since, until = BEGINNING, now
         elif period in PERIODS:

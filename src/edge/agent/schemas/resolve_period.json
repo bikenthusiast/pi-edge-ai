@@ -22,7 +22,7 @@
           "week",
           "previous_week"
         ],
-        "description": "last_* and all end now. day, morning (06-12), afternoon (12-18), evening (18-22), night (22-06, ending on the morning of date) and week (Monday to Sunday) refer to date. previous_week is the week before that"
+        "description": "last_* and all end now. last_7_days and last_30_days are calendar days including today. day, morning (06-12), afternoon (12-18), evening (18-22), night (22-06, ending on the morning of date) and week (Monday to Sunday) refer to date. previous_week is the week before that. all is the whole log: use it for questions such as since when or ever"
       },
       "date": {
         "type": "string",

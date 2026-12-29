@@ -296,8 +296,9 @@ def test_daily_rhythm_is_normal_but_a_burst_is_not(db):
     week[3 * 24 + 2] = 12                       # 12 events in the middle of a night
     result = series(db, week).unusual_periods(*span(7))
     assert result["baseline"] == "same_time_of_day"
-    assert [(p["start"], p["direction"], p["usual"]) for p in result["periods"]] == [
-        ("2026-12-24T02:00:00.000+00:00", "high", 0)]
+    assert [(p["start"][:16], p["end"][:16], p["direction"], p["usual"])
+            for p in result["periods"]] == [
+        ("2026-12-24T02:00", "2026-12-24T03:00", "high", 0)]
 
 
 def test_an_outage_shows_up_as_low(db):
@@ -379,14 +380,26 @@ def test_calendar_periods():
         "2026-12-21T00:00+01:00", "2026-12-28T00:00")
 
 
-def test_rolling_periods_start_on_the_hour_and_fit_into_the_limit(filled):
+def test_last_days_start_at_midnight_and_fit_into_the_limit(filled):
     tools, limits = periods(2026, 12, 29, 11, 7)
     assert limits("last_hour") == ("2026-12-29T10:07+01:00", "2026-12-29T11:07")
-    assert limits("last_7_days") == ("2026-12-22T12:00+01:00", "2026-12-29T11:07")
+    assert limits("last_24_hours")[0] == "2026-12-28T12:00+01:00"
+    assert limits("last_7_days") == ("2026-12-23T00:00+01:00", "2026-12-29T11:07")
+    assert limits("last_30_days")[0] == "2026-11-30T00:00+01:00"
     week = tools.resolve_period("last_7_days")
     tools.db = filled
     rate = tools.event_rate(week["since"], week["until"])
-    assert len(rate["buckets"]) == agent_tools.MAX_BUCKETS
+    assert len(rate["buckets"]) == 6 * 24 + 12
+
+
+def test_model_start_does_not_depend_on_the_range(db):
+    store = EventStore(db)
+    for day in (0, 5):
+        store.record("tabby", 0.9, model="m", ts=MIDNIGHT + day * DAY)
+    store.close()
+    model = EventTools(db).models_used((MIDNIGHT + 4 * DAY).isoformat())["models"][0]
+    assert model["in_use_since"].startswith("2026-12-21")
+    assert model["first_seen"].startswith("2026-12-26")
 
 
 def test_days_with_a_clock_change():

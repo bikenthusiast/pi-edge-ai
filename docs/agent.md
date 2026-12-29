@@ -109,7 +109,7 @@ in `src/edge/agent/schemas/<tool>.json`.
 |---|---|---|
 | `query_events(since, until, label, limit)` | single events, newest first | 100 events |
 | `summarise_events(since, until)` | counts per label | 50 labels, `total` counts all |
-| `models_used(since)` | which weights produced the events | |
+| `models_used(since)` | which weights produced the events, and since when each is in use | |
 | `pipeline_status()` | current time, time of the last event | |
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
 | `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |
