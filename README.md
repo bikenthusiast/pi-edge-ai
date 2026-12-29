@@ -1,15 +1,14 @@
 # pi-edge-ai
 
 Real-time image classification on a Raspberry Pi 4, turned into a clean event
-stream that other devices can consume, and that a planned LLM agent will query.
+stream that other devices can consume, and that an LLM agent can query.
 
 The Pi runs a quantised MobileNet on a USB webcam feed, collapses thousands of
 per-frame predictions into a handful of meaningful events, stores them in
 SQLite and publishes them over MQTT. The reasoning layer — an agent that
-answers questions like *"what did the camera see this morning?"* — is planned
-with the agent loop staying on the device and the model provider (Azure AI
-Foundry or AWS Bedrock) switchable by configuration. So far only
-the provider layer and the read-only tools exist, see
+answers questions like *"what did the camera see this morning?"* — runs its loop
+on the device and only calls the model in the cloud (Azure AI Foundry; AWS
+Bedrock is prepared but untested). It can read the event log, not change it. See
 [docs/agent.md](docs/agent.md).
 
 The project is as much about **engineering the edge/cloud boundary** as about
@@ -26,7 +25,7 @@ flowchart LR
         INF --> DEB[Debouncer<br/>hysteresis + cooldown]
         DEB --> DB[(SQLite<br/>events.db)]
         DEB --> MQ[MQTT publisher]
-        AG[Agent loop<br/>OpenAI Agents SDK — planned] -.-> DB
+        AG[Agent loop<br/>OpenAI Agents SDK] -->|read-only| DB
     end
     MQ --> BROKER[[Mosquitto]]
     BROKER --> MM[MagicMirror<br/>MMM-EdgeEvents]
@@ -38,7 +37,7 @@ flowchart LR
 | Mac | everything | `git clone` |
 | Git | everything except model weights and secrets | `git push` |
 | Pi | `src/`, `models/`, `tests/`, runtime requirements | `make deploy` (rsync filter) |
-| Azure / AWS (planned) | no files, API calls only | from the Pi at runtime, once the agent exists |
+| Azure (AWS planned) | no files, API calls only | from the Pi at runtime, when the agent is asked |
 
 ## Highlights
 
@@ -139,18 +138,18 @@ To check the camera on the Pi: `v4l2-ctl --list-devices` and
 src/edge/vision/    model loading, preprocessing, camera, live pipeline, benchmark
 src/edge/events/    SQLite event log, CLI report, MQTT publisher
 src/edge/gesture/   8×8 depth frames → swipe gestures (synthetic, replay, SEN0628)
-src/edge/agent/     provider layer and read-only tools for the planned agent
+src/edge/agent/     agent: provider layer, read-only tools, loop with local traces
 tests/              runs on the Mac; hardware-marked tests run on the Pi
 scripts/            deploy, one-time Pi bootstrap, model download
 docs/adr/           architecture decision records
 docs/mqtt.md        MQTT topics, payload schema, broker setup
-docs/agent.md       agent: overview, provider configuration, tool contracts
+docs/agent.md       agent: usage, provider configuration, tool contracts, traces
 ```
 
 ## Design decisions
 
 - [ADR 0001](docs/adr/0001-litert-instead-of-tflite-runtime.md) — LiteRT instead of `tflite-runtime`
-- [ADR 0002](docs/adr/0002-agent-runs-on-the-pi.md) — the agent loop runs on the Pi, not in the cloud (proposed)
+- [ADR 0002](docs/adr/0002-agent-runs-on-the-pi.md) — the agent loop runs on the Pi, not in the cloud (accepted)
 - [ADR 0003](docs/adr/0003-mqtt-as-event-interface.md) — MQTT as the event interface to other devices
 - [ADR 0004](docs/adr/0004-gestures-as-edge-events.md) — gesture recognition lives here and is published as an edge event (proposed)
 - [ADR 0005](docs/adr/0005-choice-of-agent-framework.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (proposed)
@@ -163,7 +162,8 @@ docs/agent.md       agent: overview, provider configuration, tool contracts
 - [x] MQTT interface and MagicMirror module
 - [x] Gesture pipeline with synthetic and replay sources, rule-based classifier, `edge/<device>/gesture`
 - [ ] SEN0628 adapter on UART5, recorded swipes as test fixtures
-- [ ] Agent with read-only tools over the event log, running against Azure AI Foundry or Bedrock
+- [x] Agent with read-only tools over the event log, running against Azure AI Foundry
+- [ ] Same agent against AWS Bedrock, compared with a small evaluation
 - [ ] systemd service with journald logging and a nightly prune timer
 - [ ] Additional sensors (PIR, environment) as event sources
 - [ ] Object detection with bounding boxes

@@ -33,10 +33,12 @@ pi-edge-ai/
 │   ├── events/
 │   │   ├── demo.py                # invented events for trying the tools
 │   │   └── store.py               # SQLite event log
-│   └── agent/                     # provider layer, see docs/agent.md
+│   └── agent/                     # LLM agent, see docs/agent.md
 │       ├── config.py              # provider settings from a private env file
 │       ├── provider.py            # Agents SDK model for Azure Foundry or Bedrock
 │       ├── check.py               # end-to-end check with one tool call
+│       ├── ask.py                 # agent loop and command line
+│       ├── tracing.py             # one JSON line per run
 │       ├── tools.py               # read-only tools over the event log
 │       └── schemas/               # one JSON contract per tool
 │

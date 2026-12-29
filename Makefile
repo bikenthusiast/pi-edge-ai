@@ -1,5 +1,5 @@
 # Targets are grouped by WHERE they run. Everything above `deploy` is Mac-only.
-.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ssh clean
+.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ask-pi ssh clean
 
 PY      ?= python3.12
 include pi.env      # PI_HOST, PI_PATH — edit there, not here
@@ -96,6 +96,13 @@ report:  ## show the last 24 h of events from the Pi
 
 agent-check:  ## ask the configured model provider ON the Pi, incl. one tool call
 	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.check'
+
+# Q travels over stdin, so quotes and umlauts need no escaping for the remote shell.
+DB ?= events.db
+export Q
+ask-pi:  ## ask the agent ON the Pi, e.g. Q="What was seen today?" [DB=demo.db]
+	@test -n "$$Q" || { echo 'usage: make ask-pi Q="What was seen today?" [DB=demo.db]' >&2; exit 2; }
+	@printf '%s' "$$Q" | ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.ask - --db $(DB)'
 
 ssh:
 	ssh $(PI_HOST)
