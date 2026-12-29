@@ -39,6 +39,7 @@ pi-edge-ai/
 │       ├── check.py               # end-to-end check with one tool call
 │       ├── ask.py                 # agent loop and command line
 │       ├── tracing.py             # one JSON line per run
+│       ├── evaluation/            # questions with known answers, scoring, report
 │       ├── tools.py               # read-only tools over the event log
 │       └── schemas/               # one JSON contract per tool
 │

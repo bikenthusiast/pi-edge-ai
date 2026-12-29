@@ -32,6 +32,7 @@ flowchart LR
 | `edge.agent.tools` | read-only tools over the event log | no |
 | `edge.agent.ask` | the agent loop and its command line | yes, imported lazily |
 | `edge.agent.tracing` | one JSON line per run | yes, imported lazily |
+| `edge.agent.evaluation` | questions with known answers, scoring, report | yes, imported lazily |
 
 ## Ask a question
 
@@ -52,6 +53,33 @@ the model.
 - Exit code 1 means that there is no answer, 2 that the configuration, the log or
   an installation is missing.
 
+## Evaluation
+
+```bash
+make eval-pi NOTE="camera and mirror offline"
+```
+
+asks 14 questions about an invented, fixed event log and writes a report to
+`docs/evaluation/`. The questions, the expected tools and the expected facts are
+in `src/edge/agent/evaluation/questions.json`, next to the log (`fixture.py`).
+"Now" is fixed at 2026-12-16 14:30, so every run asks the same thing.
+
+| Figure | Meaning |
+|---|---|
+| Right tool and period | a suitable tool was asked for the expected period |
+| Facts in the answers | expected facts found, by pattern |
+| Latency, median and p95 | question to answer, without the waiting for the token limit |
+| Cost per question | tokens times list price, see `PRICES` in `scoring.py` |
+| Repeated requests | requests the client had to send again |
+
+A run passes if tool, period and all facts are right and nothing was invented.
+The patterns can reject a correct answer in unusual words, so the report quotes
+everything that did not pass.
+
+With 14 runs p95 is simply the slowest one; `--repeat 3` gives a better figure.
+`--only model_since,unusual_week` asks single questions. Run the evaluation again
+after every change to a tool description, the instructions or the model.
+
 ## Traces
 
 Each run, failed ones included, appends one line to `traces.jsonl` in the
@@ -61,7 +89,7 @@ current directory (`--traces` changes that). Only the owner can read the file.
 |---|---|
 | `v`, `ts`, `commit` | trace version, time, deployed commit |
 | `provider`, `model`, `db`, `question` | what was asked, with which model, about which log |
-| `steps` | model calls with tokens and duration, tool calls with arguments, result and duration |
+| `steps` | model calls with tokens, duration and number of requests, tool calls with arguments, result and duration |
 | `input_tokens`, `output_tokens`, `latency_ms` | totals |
 | `answer`, `error` | one of the two is `null` |
 

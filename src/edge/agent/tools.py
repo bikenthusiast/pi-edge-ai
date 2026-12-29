@@ -95,6 +95,10 @@ class EventTools:
         self.timezone = timezone
         self._clock = clock
 
+    def now(self) -> datetime:
+        """The current time in the configured zone."""
+        return self._clock().astimezone(self.timezone)
+
     def _iso(self, moment: datetime | str) -> str:
         """Format a time, or a time string from the log, in the local zone."""
         if isinstance(moment, str):
@@ -300,7 +304,7 @@ class EventTools:
         days start at local midnight: otherwise a bucket of one day would run
         from noon to noon and be reported under the wrong date.
         """
-        now = self._clock().astimezone(self.timezone)
+        now = self.now()
         if period in ROLLING:
             since, until = now.astimezone(UTC) - ROLLING[period], now
             if period != "last_hour":

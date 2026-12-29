@@ -9,6 +9,7 @@ The SDK is imported lazily: importing this module works on a Mac without
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from edge.agent.config import ProviderSettings, load_settings
@@ -38,17 +39,29 @@ def _remove_default_trace_export() -> None:
         _trace_export_removed = True
 
 
-def build_model(settings: ProviderSettings | None = None
+def build_model(settings: ProviderSettings | None = None, *,
+                on_request: Callable[[], None] | None = None
                 ) -> OpenAIChatCompletionsModel:
-    """Return a model object to pass to `Agent(model=...)`."""
+    """Return a model object to pass to `Agent(model=...)`.
+
+    `on_request` is called for every HTTP request. The client repeats failed
+    requests silently; counting them is the only way to notice.
+    """
     from agents import OpenAIChatCompletionsModel
-    from openai import AsyncOpenAI
+    from openai import AsyncOpenAI, DefaultAsyncHttpxClient
 
     settings = settings or load_settings()
     _remove_default_trace_export()
 
+    async def count(_request) -> None:
+        if on_request:
+            on_request()
+
     client = AsyncOpenAI(base_url=settings.base_url, api_key=settings.api_key,
-                         timeout=TIMEOUT_S, max_retries=MAX_RETRIES)
+                         timeout=TIMEOUT_S, max_retries=MAX_RETRIES,
+                         http_client=DefaultAsyncHttpxClient(
+                             timeout=TIMEOUT_S,
+                             event_hooks={"request": [count]}))
     return OpenAIChatCompletionsModel(
         model=settings.model,
         openai_client=client,

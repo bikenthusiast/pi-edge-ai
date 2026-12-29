@@ -1,5 +1,5 @@
 # Targets are grouped by WHERE they run. Everything above `deploy` is Mac-only.
-.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ask-pi ssh clean
+.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ask-pi eval-pi ssh clean
 
 PY      ?= python3.12
 include pi.env      # PI_HOST, PI_PATH — edit there, not here
@@ -103,6 +103,12 @@ export Q
 ask-pi:  ## ask the agent ON the Pi, e.g. Q="What was seen today?" [DB=demo.db]
 	@test -n "$$Q" || { echo 'usage: make ask-pi Q="What was seen today?" [DB=demo.db]' >&2; exit 2; }
 	@printf '%s' "$$Q" | ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.ask - --db $(DB)'
+
+NOTE ?=
+eval-pi:  ## evaluate the agent ON the Pi (minutes, a few cents), report to docs/evaluation/ [NOTE="..."]
+	ssh -o ServerAliveInterval=30 $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.evaluation --out evaluation --note "$(NOTE)"'
+	mkdir -p docs/evaluation
+	rsync -a --include='*.md' --include='*.json' --exclude='*' $(PI_HOST):$(PI_PATH)/evaluation/ docs/evaluation/
 
 ssh:
 	ssh $(PI_HOST)

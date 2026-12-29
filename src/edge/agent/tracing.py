@@ -58,6 +58,10 @@ def make_recorder():
     class RunRecorder(TracingProcessor):
         def __init__(self) -> None:
             self.steps: list[dict[str, Any]] = []
+            self._requests = 0
+
+        def count_request(self) -> None:
+            self._requests += 1
 
         def on_trace_start(self, trace) -> None:
             pass
@@ -74,7 +78,9 @@ def make_recorder():
                 usage = data.usage or {}
                 step = {"type": "model", "model": data.model,
                         "input_tokens": usage.get("input_tokens"),
-                        "output_tokens": usage.get("output_tokens")}
+                        "output_tokens": usage.get("output_tokens"),
+                        "requests": self._requests}     # more than 1 = repeated
+                self._requests = 0
             elif isinstance(data, FunctionSpanData):
                 step = {"type": "tool", "name": data.name,
                         "arguments": _json(data.input),
