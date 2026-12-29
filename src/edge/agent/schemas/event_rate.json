@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "event_rate",
+  "version": 1,
+  "description": "Count events per time bucket, oldest first, empty buckets included. 0 can also mean that the pipeline was not running. To find anomalies use unusual_periods.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "since": {
+        "type": "string",
+        "description": "Start, inclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "until": {
+        "type": "string",
+        "description": "End, exclusive. ISO-8601 with an offset, e.g. 2026-12-28T10:00:00+01:00. Without an offset the call is rejected."
+      },
+      "bucket": {
+        "type": "string",
+        "enum": [
+          "15min",
+          "hour",
+          "day"
+        ],
+        "description": "Width of a bucket. Buckets start at since, so pass local midnight to get local days. At most 168 buckets per call"
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Exact label, or null for all"
+      }
+    },
+    "required": [
+      "since",
+      "until",
+      "bucket",
+      "label"
+    ],
+    "additionalProperties": false
+  },
+  "output": {
+    "type": "object",
+    "properties": {
+      "v": {
+        "const": 1
+      },
+      "since": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "until": {
+        "type": "string",
+        "format": "date-time",
+        "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+      },
+      "bucket": {
+        "type": "string"
+      },
+      "label": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "total": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "buckets": {
+        "type": "array",
+        "maxItems": 168,
+        "items": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 in UTC with offset, e.g. 2026-12-28T09:00:00.000+00:00"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "partial": {
+              "type": "boolean",
+              "description": "true if the bucket is cut off by until or is still running"
+            }
+          },
+          "required": [
+            "start",
+            "count",
+            "partial"
+          ]
+        }
+      }
+    },
+    "required": [
+      "v",
+      "since",
+      "until",
+      "bucket",
+      "label",
+      "total",
+      "buckets"
+    ]
+  }
+}

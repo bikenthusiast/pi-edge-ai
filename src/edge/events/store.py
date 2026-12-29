@@ -23,6 +23,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -200,6 +202,35 @@ class EventStore:
 
         sql.append("GROUP BY label ORDER BY n DESC")
         return [dict(row) for row in self.conn.execute(" ".join(sql), params)]
+
+    def count_by_bucket(self, *, since: datetime, until: datetime,
+                        bucket: timedelta,
+                        label: str | None = None) -> dict[int, int]:
+        """Events per time bucket, as {bucket number: count}.
+
+        Buckets are counted from `since`; empty ones are missing from the
+        result. The arithmetic uses whole milliseconds, the precision of `ts`,
+        so an event on a bucket boundary always lands in the later bucket.
+        """
+        sql = ["SELECT (CAST(strftime('%s', ts) AS INTEGER) * 1000",
+               "+ CAST(substr(ts, 21, 3) AS INTEGER) - ?) / ? AS bucket,",
+               "COUNT(*) AS n FROM events WHERE ts >= ? AND ts < ?"]
+        start = _from_iso(_to_iso(since))       # same rounding as stored rows
+        params: list[object] = [
+            (start - EPOCH) // timedelta(milliseconds=1),
+            bucket // timedelta(milliseconds=1),
+            _to_iso(since), _to_iso(until)]
+        if label is not None:
+            sql.append("AND label = ?")
+            params.append(label)
+        sql.append("GROUP BY bucket")
+        return {row["bucket"]: row["n"]
+                for row in self.conn.execute(" ".join(sql), params)}
+
+    def first_event_ts(self) -> datetime | None:
+        """Time of the oldest event, or None for an empty log."""
+        ts = self.conn.execute("SELECT MIN(ts) FROM events").fetchone()[0]
+        return _from_iso(ts) if ts else None
 
     def prune(self, older_than_days: int = 30) -> int:
         """Delete old events. An SD card is not a data lake."""

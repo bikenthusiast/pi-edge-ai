@@ -18,10 +18,11 @@ Design notes
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from edge.events.store import EventStore
@@ -29,10 +30,18 @@ from edge.events.store import EventStore
 SCHEMA_VERSION = 1
 SCHEMA_DIR = Path(__file__).with_name("schemas")
 TOOL_NAMES = ("query_events", "summarise_events", "models_used",
-              "pipeline_status")
+              "pipeline_status", "event_rate", "unusual_periods")
 
 MAX_EVENTS = 100
 MAX_LABELS = 50
+MAX_BUCKETS = 168       # one week by the hour
+MAX_PERIODS = 20
+
+BUCKETS = {"15min": timedelta(minutes=15), "hour": timedelta(hours=1),
+           "day": timedelta(days=1)}
+
+# unusual_periods needs this many values to call something normal.
+MIN_COMPARED = 5
 
 
 class ToolInputError(ValueError):
@@ -71,8 +80,10 @@ def _iso(moment: datetime) -> str:
 class EventTools:
     """The agent's view of one event log."""
 
-    def __init__(self, db: Path | str = "events.db"):
+    def __init__(self, db: Path | str = "events.db", *,
+                 clock: Callable[[], datetime] = lambda: datetime.now(UTC)):
         self.db = Path(db)
+        self._clock = clock
 
     @contextmanager
     def _store(self) -> Iterator[EventStore]:
@@ -147,7 +158,7 @@ class EventTools:
         """Report the current time and the time of the last event."""
         with self._store() as store:
             latest = store.query(limit=1)
-        now = datetime.now(UTC)
+        now = self._clock()
         last = latest[0].ts if latest else None
         return {
             "v": SCHEMA_VERSION,
@@ -159,4 +170,104 @@ class EventTools:
             # in the log. The retained MQTT status could fill this in later.
             "running": None,
             "basis": "last_event_time",
+        }
+
+    def _buckets(self, start: datetime, end: datetime, bucket: str,
+                 label: str | None) -> list[dict[str, Any]]:
+        """Count per bucket from `start`, including the empty ones.
+
+        Stops at the current time: a bucket in the future is not a quiet one.
+        """
+        if bucket not in BUCKETS:
+            raise ToolInputError(f"bucket must be one of: {', '.join(BUCKETS)}")
+        width = BUCKETS[bucket]
+        number = -(-(end - start) // width)                       # rounded up
+        if number > MAX_BUCKETS:
+            raise ToolInputError(f"That is {number} buckets, at most "
+                                 f"{MAX_BUCKETS} are allowed. Use a larger "
+                                 "bucket or a shorter range")
+
+        with self._store() as store:
+            counts = store.count_by_bucket(since=start, until=end,
+                                           bucket=width, label=label)
+        stop = min(end, self._clock())
+        return [{"start": start + i * width, "count": counts.get(i, 0),
+                 "partial": start + (i + 1) * width > stop}
+                for i in range(number) if start + i * width < stop]
+
+    def event_rate(self, since: str, until: str, bucket: str = "hour",
+                   label: str | None = None) -> dict[str, Any]:
+        """Count events per time bucket in [since, until), oldest first."""
+        start, end = _parse_range(since, until)
+        buckets = self._buckets(start, end, bucket, label)
+        return {
+            "v": SCHEMA_VERSION,
+            "since": _iso(start),
+            "until": _iso(end),
+            "bucket": bucket,
+            "label": label,
+            "total": sum(entry["count"] for entry in buckets),
+            "buckets": [entry | {"start": _iso(entry["start"])}
+                        for entry in buckets],
+        }
+
+    def unusual_periods(self, since: str, until: str, bucket: str = "hour",
+                        label: str | None = None) -> dict[str, Any]:
+        """Find buckets with clearly more or fewer events than usual.
+
+        The rule, so that nobody has to trust a model with statistics:
+
+        * Usual is the median. Buckets shorter than a day are compared with the
+          same time on the other days, if the range has enough complete days;
+          otherwise nights would always look unusually quiet.
+        * Unusual is more than three spreads away. The spread is the larger of
+          the robust deviation (1.4826 x MAD) and the square root of the median,
+          the scatter that independent random events have anyway. It is at least
+          one, so one or two extra events never count.
+        * Incomplete buckets and the time before the first event in the log are
+          left out.
+        """
+        start, end = _parse_range(since, until)
+        buckets = self._buckets(start, end, bucket, label)
+        with self._store() as store:
+            first = store.first_event_ts()
+
+        width = BUCKETS[bucket]
+        usable = [(i, entry) for i, entry in enumerate(buckets)
+                  if not entry["partial"] and first is not None
+                  and entry["start"] + width > first]
+
+        per_day = timedelta(days=1) // width
+        same_time = per_day > 1 and len(usable) >= MIN_COMPARED * per_day
+        groups: dict[int, list[int]] = {}
+        for i, entry in usable:
+            groups.setdefault(i % per_day if same_time else 0,
+                              []).append(entry["count"])
+
+        found = []
+        for i, entry in usable:
+            values = groups[i % per_day if same_time else 0]
+            if len(values) < MIN_COMPARED:
+                continue
+            usual = median(values)
+            deviation = 1.4826 * median(abs(value - usual) for value in values)
+            distance = (entry["count"] - usual) / max(deviation, usual ** 0.5, 1.0)
+            if abs(distance) > 3:
+                found.append((abs(distance), {
+                    "start": _iso(entry["start"]), "count": entry["count"],
+                    "usual": usual,
+                    "direction": "high" if distance > 0 else "low"}))
+
+        found.sort(key=lambda item: item[0], reverse=True)
+        return {
+            "v": SCHEMA_VERSION,
+            "since": _iso(start),
+            "until": _iso(end),
+            "bucket": bucket,
+            "label": label,
+            "enough_data": len(usable) >= MIN_COMPARED,
+            "compared": len(usable),
+            "baseline": "same_time_of_day" if same_time else "all_periods",
+            "truncated": len(found) > MAX_PERIODS,
+            "periods": [period for _, period in found[:MAX_PERIODS]],
         }
