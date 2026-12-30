@@ -12,6 +12,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "edge.agent" = ["schemas/*.json"]
+"edge.agent.evaluation" = ["questions.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

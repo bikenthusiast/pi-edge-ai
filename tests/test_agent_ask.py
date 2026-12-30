@@ -146,6 +146,13 @@ def test_refused_request_is_traced_without_the_key(model, tools, tmp_path):
     assert model.key not in traces.read_text()
 
 
+def test_repeated_request_shows_up_in_the_trace(model, tools, tmp_path):
+    model.script = [500, ("pipeline_status", {}), "ok"]
+    record = ask("?", model.settings, tools, tmp_path / "t")
+    assert record["answer"] == "ok"
+    assert [s["requests"] for s in record["steps"] if s["type"] == "model"] == [2, 1]
+
+
 def test_cli(model, tools, tmp_path, monkeypatch, capsys):
     model.script = [("pipeline_status", {}), "Five minutes ago."]
     monkeypatch.setattr(ask_module, "load_settings", lambda _: model.settings)

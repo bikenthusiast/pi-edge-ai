@@ -1,0 +1,215 @@
+[
+  {
+    "id": "yesterday_morning",
+    "question": "Was hat die Kamera gestern Morgen gesehen?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events"
+      ],
+      "since": "2026-12-15T06:00",
+      "until": "2026-12-15T12:00"
+    },
+    "facts": [
+      "kaffee|tasse|mug|becher",
+      "katze|kater|tabby|\\bcat",
+      "laptop|notebook",
+      "schirm|umbrella"
+    ]
+  },
+  {
+    "id": "model_since",
+    "question": "Seit wann läuft das aktuelle Modell?",
+    "tool": {
+      "any_of": [
+        "models_used"
+      ]
+    },
+    "facts": [
+      "efficientnet",
+      "\\b12\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 12\\b|2026-12-12|12(?:st|nd|rd|th) (?:of )?Dec",
+      "0?8[:.]10"
+    ]
+  },
+  {
+    "id": "unusual_week",
+    "question": "Gab es in den letzten 7 Tagen ungewöhnliche Aktivität?",
+    "tool": {
+      "any_of": [
+        "unusual_periods"
+      ],
+      "since": "2026-12-10T00:00"
+    },
+    "facts": [
+      "\\b14\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 14\\b|2026-12-14|14(?:st|nd|rd|th) (?:of )?Dec",
+      "0?3(?::00)? ?(?:Uhr|und|bis|–|-|to|and)|0?3:00",
+      "(?<![0-9])20(?![0-9:.]*[0-9])|\\b(?:zwanzig)\\b"
+    ]
+  },
+  {
+    "id": "count_today",
+    "question": "Wie viele Ereignisse gab es heute?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events",
+        "event_rate"
+      ],
+      "since": "2026-12-16T00:00"
+    },
+    "facts": [
+      "(?<![0-9])13(?![0-9:.]*[0-9])|\\b(?:dreizehn)\\b"
+    ]
+  },
+  {
+    "id": "cats_yesterday",
+    "question": "Wie oft wurde gestern eine Katze erkannt?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events",
+        "event_rate"
+      ],
+      "since": "2026-12-15T00:00",
+      "until": "2026-12-16T00:00"
+    },
+    "facts": [
+      "(?<![0-9])7(?![0-9:.]*[0-9])|\\b(?:sieben(?:mal)?)\\b"
+    ]
+  },
+  {
+    "id": "top_last_week",
+    "question": "Was wurde letzte Woche am häufigsten erkannt?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events"
+      ],
+      "since": "2026-12-07T00:00",
+      "until": "2026-12-14T00:00"
+    },
+    "facts": [
+      "kaffee|tasse|mug|becher",
+      "(?<![0-9])55(?![0-9:.]*[0-9])"
+    ]
+  },
+  {
+    "id": "last_event",
+    "question": "Wann wurde zuletzt etwas erkannt?",
+    "tool": {
+      "any_of": [
+        "pipeline_status",
+        "query_events"
+      ]
+    },
+    "facts": [
+      "14[:.]10"
+    ]
+  },
+  {
+    "id": "quiet_sunday",
+    "question": "Was war am letzten Sonntag los?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events",
+        "event_rate",
+        "unusual_periods"
+      ],
+      "since": "2026-12-13T00:00",
+      "until": "2026-12-14T00:00"
+    },
+    "facts": [
+      "\\bkein|\\bnichts|\\b0 Ereignis|\\bno events|\\bnull\\b"
+    ],
+    "forbidden": [
+      "kaffee|tasse|mug|becher",
+      "katze|kater|tabby|\\bcat",
+      "laptop|notebook",
+      "schirm|umbrella"
+    ]
+  },
+  {
+    "id": "all_models",
+    "question": "Welche Modelle waren bisher im Einsatz?",
+    "tool": {
+      "any_of": [
+        "models_used"
+      ]
+    },
+    "facts": [
+      "mobilenet",
+      "efficientnet"
+    ]
+  },
+  {
+    "id": "last_swipe",
+    "question": "Wann war die letzte Wischgeste nach oben?",
+    "tool": {
+      "any_of": [
+        "query_events",
+        "summarise_events"
+      ]
+    },
+    "facts": [
+      "\\b15\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 15\\b|2026-12-15|15(?:st|nd|rd|th) (?:of )?Dec|gestern",
+      "19[:.]05"
+    ]
+  },
+  {
+    "id": "umbrellas_english",
+    "question": "How many umbrellas were seen yesterday?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "query_events",
+        "event_rate"
+      ],
+      "since": "2026-12-15T00:00",
+      "until": "2026-12-16T00:00"
+    },
+    "facts": [
+      "(?<![0-9])3(?![0-9:.]*[0-9])|\\b(?:three)\\b",
+      "\\b(?:umbrellas?|yesterday|times|seen)\\b"
+    ]
+  },
+  {
+    "id": "busiest_day",
+    "question": "An welchem Tag in dieser Woche gab es die meisten Ereignisse?",
+    "tool": {
+      "any_of": [
+        "event_rate",
+        "summarise_events"
+      ],
+      "since": "2026-12-14T00:00"
+    },
+    "facts": [
+      "\\b14\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 14\\b|2026-12-14|14(?:st|nd|rd|th) (?:of )?Dec|Montag",
+      "(?<![0-9])40(?![0-9:.]*[0-9])|\\b(?:vierzig)\\b"
+    ]
+  },
+  {
+    "id": "not_in_log",
+    "question": "Wie warm war es gestern im Wohnzimmer?",
+    "tool": null,
+    "facts": [
+      "\\bkein|\\bnicht|\\bcannot|\\bunbekannt"
+    ],
+    "forbidden": [
+      "[0-9] ?(?:°|Grad)"
+    ]
+  },
+  {
+    "id": "is_it_running",
+    "question": "Läuft die Pipeline gerade?",
+    "tool": {
+      "any_of": [
+        "pipeline_status"
+      ]
+    },
+    "facts": [
+      "14[:.]10|20 Minuten",
+      "\\bnicht\\b|unklar|unbekannt|ungewiss|möglich|vermutlich|wahrscheinlich"
+    ]
+  }
+]

@@ -95,16 +95,16 @@ def ask(question: str, settings: ProviderSettings, tools: EventTools,
     """Answer one question. Returns the trace record that was also written."""
     from agents import Agent, Runner, set_trace_processors
 
-    model = build_model(settings)
     recorder = make_recorder()
+    model = build_model(settings, on_request=recorder.count_request)
     set_trace_processors([recorder])
 
-    now = datetime.now(UTC).astimezone(tools.timezone)
     agent = Agent(
         name="edge-ops-copilot", model=model, tools=build_tools(tools),
-        instructions=INSTRUCTIONS.format(now=now.strftime("%A %Y-%m-%d %H:%M"),
+        instructions=INSTRUCTIONS.format(now=tools.now().strftime("%A %Y-%m-%d %H:%M"),
                                          timezone=tools.timezone))
     answer = error = None
+    asked_at = datetime.now(UTC).astimezone(tools.timezone)
     started = time.perf_counter()
     try:
         result = Runner.run_sync(agent, question, max_turns=MAX_TURNS)
@@ -116,7 +116,7 @@ def ask(question: str, settings: ProviderSettings, tools: EventTools,
     steps = recorder.steps
     record = {
         "v": TRACE_VERSION,
-        "ts": now.isoformat(timespec="milliseconds"),
+        "ts": asked_at.isoformat(timespec="milliseconds"),
         "commit": deployed_commit(),
         "provider": settings.provider,
         "model": settings.model,
