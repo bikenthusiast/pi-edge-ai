@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "query_events",
   "version": 2,
-  "description": "List single events in a time range, newest first. ts is the exact moment of an event. For counts use summarise_events.",
+  "description": "List single events in a time range. ts is the exact moment of an event. For the last event use order newest, for the first one order oldest. For counts use summarise_events.",
   "input": {
     "type": "object",
     "properties": {
@@ -26,6 +26,18 @@
         "minimum": 1,
         "maximum": 100,
         "description": "Maximum number of events"
+      },
+      "order": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "newest",
+          "oldest",
+          null
+        ],
+        "description": "Which end of the range comes first, null means newest. With a limit, only that end is returned"
       }
     },
     "required": [
@@ -57,6 +69,10 @@
           "string",
           "null"
         ]
+      },
+      "order": {
+        "type": "string",
+        "description": "newest or oldest: which end comes first"
       },
       "count": {
         "type": "integer",
@@ -133,6 +149,7 @@
       "since",
       "until",
       "label",
+      "order",
       "count",
       "truncated",
       "events"

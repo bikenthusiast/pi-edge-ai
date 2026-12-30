@@ -26,7 +26,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from edge.events.store import EventStore
+from edge.events.store import UNRECORDED, EventStore
 
 SCHEMA_DIR = Path(__file__).with_name("schemas")
 TOOL_NAMES = ("query_events", "summarise_events", "models_used",
@@ -34,6 +34,7 @@ TOOL_NAMES = ("query_events", "summarise_events", "models_used",
               "resolve_period")
 
 MAX_EVENTS = 100
+ORDERS = ("newest", "oldest")
 MAX_LABELS = 50
 MAX_BUCKETS = 168       # one week by the hour
 MAX_PERIODS = 20
@@ -131,22 +132,27 @@ class EventTools:
                 "known_labels": [row["label"] for row in rows[:MAX_LABELS]]}
 
     def query_events(self, since: str, until: str, label: str | None = None,
-                     limit: int = 20) -> dict[str, Any]:
-        """List single events in [since, until), newest first."""
+                     limit: int = 20, order: str | None = "newest"
+                     ) -> dict[str, Any]:
+        """List single events in [since, until), newest or oldest first."""
         start, end = _parse_range(since, until)
         if not 1 <= limit <= MAX_EVENTS:
             raise ToolInputError(f"limit must be between 1 and {MAX_EVENTS}")
+        order = order or "newest"
+        if order not in ORDERS:
+            raise ToolInputError(f"order must be one of: {', '.join(ORDERS)}")
 
         with self._store() as store:
             # One extra row tells whether something was cut off.
             events = store.query(since=start, until=end, label=label,
-                                 limit=limit + 1)
+                                 limit=limit + 1, oldest_first=order == "oldest")
         shown = events[:limit]
         return {
             "v": VERSIONS["query_events"],
             "since": self._iso(start),
             "until": self._iso(end),
             "label": label,
+            "order": order,
             "count": len(shown),
             "truncated": len(events) > limit,
             # `note` is left out on purpose: free text does not belong in a
@@ -188,7 +194,10 @@ class EventTools:
             "models": [{"model": row["model"], "count": row["n"],
                         "in_use_since": self._iso(ever[row["model"]]),
                         "first_seen": self._iso(row["first_seen"]),
-                        "last_seen": self._iso(row["last_seen"])} for row in rows],
+                        "last_seen": self._iso(row["last_seen"])}
+                       for row in rows if row["model"] != UNRECORDED],
+            "events_without_model": sum(row["n"] for row in rows
+                                        if row["model"] == UNRECORDED),
         }
 
     def pipeline_status(self) -> dict[str, Any]:

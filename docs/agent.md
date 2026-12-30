@@ -59,7 +59,7 @@ the model.
 make eval-pi NOTE="camera and mirror offline"
 ```
 
-asks 16 questions about an invented, fixed event log and writes a report to
+asks 18 questions about an invented, fixed event log and writes a report to
 `docs/evaluation/`. The questions, the expected tools and the expected facts are
 in `src/edge/agent/evaluation/questions.json`, next to the log (`fixture.py`).
 "Now" is fixed at 2026-12-16 14:30, so every run asks the same thing.
@@ -78,7 +78,7 @@ time.
 The patterns can reject a correct answer in unusual words, so the report quotes
 everything that did not pass.
 
-With 16 runs p95 is simply the slowest one; `ARGS="--repeat 3"` gives a better figure.
+With 18 runs p95 is simply the slowest one; `ARGS="--repeat 3"` gives a better figure.
 `ARGS="--only last_swipe --repeat 5"` asks one question five times. Run the evaluation again
 after every change to a tool description, the instructions or the model.
 
@@ -137,9 +137,9 @@ in `src/edge/agent/schemas/<tool>.json`.
 
 | Tool | Answers | Limits |
 |---|---|---|
-| `query_events(since, until, label, limit)` | single events, newest first | 100 events |
+| `query_events(since, until, label, limit, order)` | single events, newest or oldest first | 100 events |
 | `summarise_events(since, until)` | counts per label | 50 labels, `total` counts all |
-| `models_used(since)` | which weights produced the events, and since when each is in use | |
+| `models_used(since)` | which weights produced the events, and since when each is in use; gestures are counted apart | |
 | `pipeline_status()` | current time, time of the last event | |
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
 | `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |

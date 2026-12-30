@@ -53,6 +53,8 @@ run again before results are compared.
 ## Consequences
 - `tools.py` takes the version of each tool from its schema. The six first tools
   are at version 2: their times are no longer UTC but in the configured zone.
+- `models_used` is at version 3: events without a model left the list `models` and
+  are counted in `events_without_model`. The model had counted them as a model.
 - Output schemas must not set `additionalProperties: false`, otherwise every
   addition would be breaking. A contract test covers the top level.
 - Traces record the commit (`scripts/deploy.sh` writes it for the Pi). The
