@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "models_used",
-  "version": 2,
-  "description": "List which model weights produced events since a point in time. For since when a model is in use, read in_use_since. The entry (unrecorded) is not a model: it counts events without a model name, such as gestures. Scores of different models are not comparable.",
+  "version": 3,
+  "description": "List which model weights produced events since a point in time. For since when a model is in use, read in_use_since. Scores of different models are not comparable.",
   "input": {
     "type": "object",
     "properties": {
@@ -20,7 +20,7 @@
     "type": "object",
     "properties": {
       "v": {
-        "const": 2
+        "const": 3
       },
       "since": {
         "type": "string",
@@ -63,12 +63,18 @@
             "last_seen"
           ]
         }
+      },
+      "events_without_model": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Events in the range without a recorded model: gestures, or camera events from before models were recorded"
       }
     },
     "required": [
       "v",
       "since",
-      "models"
+      "models",
+      "events_without_model"
     ]
   }
 }

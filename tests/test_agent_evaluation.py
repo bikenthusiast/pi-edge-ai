@@ -47,6 +47,9 @@ ANSWERS = {
     "umbrellas_english": ("Three umbrellas were seen yesterday.",
                           "13 umbrellas were seen yesterday."),
     "first_umbrella": ("Gestern um 09:10 Uhr.", "Gestern um 09:00 Uhr."),
+    "last_laptop": ("Gestern um 16:40 Uhr.", "Gestern um 08:10 Uhr."),
+    "first_swipe_english": ("On December 9, 2026 at 12:05.",
+                            "On December 15, 2026 at 19:05."),
     "never_seen": ("Nein, ein Fahrrad wurde nie erkannt.",
                    "Ja, am 9. Dezember."),
     "busiest_day": ("Am Montag, 14.12., mit 40 Ereignissen.",
@@ -86,6 +89,10 @@ def test_mistakes_of_the_first_runs_are_caught():
             ("last_swipe", "Am **15. Dezember 2026 von 19:00 bis 19:02 Uhr**."),
             ("last_swipe", "Es gab bisher keine Wischgeste nach oben.")]:
         assert not score(QUESTIONS[name], record(answer))["facts_ok"], answer
+    # A correct "nothing" that mentions what the rest of the week looked like.
+    assert score(QUESTIONS["quiet_sunday"], record(
+        "Am Sonntag gab es keine Ereignisse. In der Vorwoche waren Kaffeetassen und "
+        "Katzen am häufigsten."))["facts_ok"]
     assert score(QUESTIONS["umbrellas_english"], record(
         "3 umbrellas were seen between 09:10 and 15:10."))["facts_ok"]
 
@@ -115,7 +122,12 @@ def test_expected_facts_are_true_for_the_fixture(tools):
     models = {m["model"]: m["in_use_since"][:16]
               for m in tools.models_used("2020-01-01T00:00:00Z")["models"]}
     assert models["efficientnet_lite0"] == "2026-12-12T08:10"
-    assert set(models) == {"efficientnet_lite0", "mobilenet_v2", "(unrecorded)"}
+    assert set(models) == {"efficientnet_lite0", "mobilenet_v2"}
+    day = ("2026-12-15T00:00+01:00", "2026-12-16T00:00+01:00")
+    assert tools.query_events(*day, "laptop", 1)["events"][0]["ts"][11:16] == "16:40"
+    first = tools.query_events("2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z",
+                               "swipe_up", 1, "oldest")["events"][0]
+    assert first["ts"][:16] == "2026-12-09T12:05"
     umbrella = next(e for e in tools.summarise_events(
         "2026-12-15T00:00+01:00", "2026-12-16T00:00+01:00")["labels"]
         if e["label"] == "umbrella")

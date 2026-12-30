@@ -50,6 +50,9 @@ MIGRATIONS: dict[str, str] = {
 }
 
 
+UNRECORDED = "(unrecorded)"
+
+
 @dataclass(frozen=True)
 class Event:
     """One detection, as read back from the database."""
@@ -143,8 +146,12 @@ class EventStore:
     def query(self, *, since: datetime | None = None,
               until: datetime | None = None, label: str | None = None,
               model: str | None = None,
-              min_score: float = 0.0, limit: int = 100) -> list[Event]:
-        """Fetch events, newest first. The agent's query_events tool calls this."""
+              min_score: float = 0.0, limit: int = 100,
+              oldest_first: bool = False) -> list[Event]:
+        """Fetch events, newest first by default.
+
+        The agent's query_events tool calls this.
+        """
         sql = ["SELECT * FROM events WHERE score >= ?"]
         params: list[object] = [min_score]
 
@@ -161,7 +168,8 @@ class EventStore:
             sql.append("AND model = ?")
             params.append(model)
 
-        sql.append("ORDER BY ts DESC, id DESC LIMIT ?")
+        direction = "ASC" if oldest_first else "DESC"
+        sql.append(f"ORDER BY ts {direction}, id {direction} LIMIT ?")
         params.append(limit)
 
         rows = self.conn.execute(" ".join(sql), params).fetchall()
@@ -241,9 +249,11 @@ class EventStore:
     def models_used(self, *, since: datetime | None = None) -> list[dict[str, object]]:
         """Which weights produced the rows in this log, and when.
 
+        Rows without a model, such as gestures, come back as UNRECORDED.
+
         The first thing to check when results look different from yesterday.
         """
-        sql = ["SELECT COALESCE(model, '(unrecorded)') AS model, COUNT(*) AS n,",
+        sql = [f"SELECT COALESCE(model, '{UNRECORDED}') AS model, COUNT(*) AS n,",
                "MIN(ts) AS first_seen, MAX(ts) AS last_seen FROM events"]
         params: list[object] = []
         if since is not None:

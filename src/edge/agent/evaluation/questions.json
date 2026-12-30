@@ -123,10 +123,7 @@
       "\\bkein|\\bnichts|\\b0 Ereignis|\\bno events|\\bnull\\b"
     ],
     "forbidden": [
-      "kaffee|tasse|mug|becher",
-      "katze|kater|tabby|\\bcat",
-      "laptop|notebook",
-      "schirm|umbrella"
+      "\\b[1-9][0-9]*[ -]?(?:×|x|mal)?,? ?(?:eine?n? )?(?:kaffee|tasse|mug|becher|katze|kater|tabby|cat|laptop|notebook|regenschirm|schirm|umbrella)"
     ]
   },
   {
@@ -249,6 +246,35 @@
     ],
     "forbidden": [
       "\\bja\\b"
+    ]
+  },
+  {
+    "id": "last_laptop",
+    "question": "Wann wurde gestern zuletzt ein Laptop erkannt?",
+    "tool": {
+      "any_of": [
+        "query_events",
+        "summarise_events"
+      ],
+      "since": "2026-12-15T00:00",
+      "until": "2026-12-16T00:00"
+    },
+    "facts": [
+      "\\b16[:.]40"
+    ]
+  },
+  {
+    "id": "first_swipe_english",
+    "question": "When was the very first swipe up recorded?",
+    "tool": {
+      "any_of": [
+        "query_events",
+        "summarise_events"
+      ]
+    },
+    "facts": [
+      "\\b9\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 0?9\\b|2026-12-09|\\b9th (?:of )?Dec",
+      "12[:.]05"
     ]
   }
 ]

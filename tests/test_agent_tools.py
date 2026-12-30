@@ -151,6 +151,23 @@ def test_query_is_newest_first_and_says_when_it_was_cut(filled):
     assert not EventTools(filled).query_events(SINCE, UNTIL, limit=4)["truncated"]
 
 
+def test_query_can_start_with_the_oldest(filled):
+    tools = EventTools(filled)
+    result = tools.query_events(SINCE, UNTIL, limit=2, order="oldest")
+    assert [event["label"] for event in result["events"]] == ["tabby", "coffee mug"]
+    assert (result["order"], result["truncated"]) == ("oldest", True)
+    check("query_events", "output", result)
+    assert tools.query_events(SINCE, UNTIL, order=None)["order"] == "newest"
+    with pytest.raises(ToolInputError, match="order must be one of"):
+        tools.query_events(SINCE, UNTIL, order="random")
+
+
+def test_gestures_are_not_a_model(filled):
+    result = EventTools(filled).models_used(SINCE)
+    assert [model["model"] for model in result["models"]] == ["mobilenet_v2"]
+    assert result["events_without_model"] == 1
+
+
 def test_query_filters_by_label(filled):
     result = EventTools(filled).query_events(SINCE, UNTIL, label="tabby")
     assert {event["label"] for event in result["events"]} == {"tabby"}
