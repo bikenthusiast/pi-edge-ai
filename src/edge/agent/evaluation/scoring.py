@@ -121,7 +121,7 @@ def report(conditions: dict[str, Any], summary: dict[str, Any],
     lines = [
         f"# Agent evaluation: {conditions['model']}, {conditions['date'][:10]}", "",
         (f"{_share(s['passed'], s['runs'])} of the runs passed: right tool, right "
-         "period, all facts, nothing invented."), "",
+         "period, all expected facts, no known mistake."), "",
         "| Figure | Value |", "|---|---|",
         f"| Right tool and period | {_share(s['tool_correct'], s['tool_expected'])} |",
         f"| Facts in the answers | {_share(s['facts_found'], s['facts_expected'])} |",
@@ -138,7 +138,7 @@ def report(conditions: dict[str, Any], summary: dict[str, Any],
         "| Question | Tool | Facts | Latency | Tools used |", "|---|---|---|---|---|",
         *(f"| {r['question']} | {_mark(r['tool_ok'])} | "
           f"{r['facts_found']}/{r['facts_expected']}"
-          f"{', **invented**' if r['forbidden'] else ''} | "
+          f"{', **mistake**' if r['forbidden'] else ''} | "
           f"{r['latency_ms'] / 1000:.1f} s | {', '.join(r['tools']) or 'none'} |"
           for r in results),
     ]

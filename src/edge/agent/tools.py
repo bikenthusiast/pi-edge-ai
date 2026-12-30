@@ -116,6 +116,20 @@ class EventTools:
         finally:
             store.close()
 
+    def _label_check(self, label: str | None) -> dict[str, Any]:
+        """Extra fields if `label` was never recorded, otherwise nothing.
+
+        A guessed label finds 0 events. Without this it would look like a fact.
+        """
+        if label is None:
+            return {}
+        with self._store() as store:
+            if store.query(label=label, limit=1):
+                return {}
+            rows = store.summarise()
+        return {"label_never_recorded": True,
+                "known_labels": [row["label"] for row in rows[:MAX_LABELS]]}
+
     def query_events(self, since: str, until: str, label: str | None = None,
                      limit: int = 20) -> dict[str, Any]:
         """List single events in [since, until), newest first."""
@@ -141,7 +155,7 @@ class EventTools:
                         "label": event.label, "score": round(event.score, 3),
                         "source": event.source, "duration_ms": event.duration_ms,
                         "model": event.model} for event in shown],
-        }
+        } | self._label_check(label)
 
     def summarise_events(self, since: str, until: str) -> dict[str, Any]:
         """Count events per label in [since, until), most frequent first."""
@@ -232,7 +246,7 @@ class EventTools:
             "total": sum(entry["count"] for entry in buckets),
             "buckets": [entry | {"start": self._iso(entry["start"])}
                         for entry in buckets],
-        }
+        } | self._label_check(label)
 
     def unusual_periods(self, since: str, until: str, bucket: str = "hour",
                         label: str | None = None) -> dict[str, Any]:
@@ -295,7 +309,7 @@ class EventTools:
             "baseline": "same_time_of_day" if same_time else "all_periods",
             "truncated": len(found) > MAX_PERIODS,
             "periods": [period for _, period in found[:MAX_PERIODS]],
-        }
+        } | self._label_check(label)
 
     def resolve_period(self, period: str, date: str = "today") -> dict[str, Any]:
         """Turn "this morning" into since and until, in the local time zone.

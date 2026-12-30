@@ -105,8 +105,9 @@ ask-pi:  ## ask the agent ON the Pi, e.g. Q="What was seen today?" [DB=demo.db]
 	@printf '%s' "$$Q" | ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.ask - --db $(DB)'
 
 NOTE ?=
-eval-pi:  ## evaluate the agent ON the Pi (minutes, a few cents), report to docs/evaluation/ [NOTE="..."]
-	ssh -o ServerAliveInterval=30 $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.evaluation --out evaluation --note "$(NOTE)"'
+ARGS ?=
+eval-pi:  ## evaluate the agent ON the Pi (minutes, a few cents), report to docs/evaluation/ [NOTE="..." ARGS="--only ID --repeat 5"]
+	ssh -o ServerAliveInterval=30 $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.agent.evaluation --out evaluation --note "$(NOTE)" $(ARGS)'
 	mkdir -p docs/evaluation
 	rsync -a --include='*.md' --include='*.json' --exclude='*' $(PI_HOST):$(PI_PATH)/evaluation/ docs/evaluation/
 

@@ -140,6 +140,10 @@
     "facts": [
       "mobilenet",
       "efficientnet"
+    ],
+    "forbidden": [
+      "\\b(?:drei|three|3)\\b[^.]{0,20}(?:Modelle|models)",
+      "nicht (?:auf|ver)gezeichnetes Modell"
     ]
   },
   {
@@ -171,6 +175,9 @@
     "facts": [
       "(?<![0-9])3(?![0-9:.]*[0-9])|\\b(?:three)\\b",
       "\\b(?:umbrellas?|yesterday|times|seen)\\b"
+    ],
+    "forbidden": [
+      "\\b0?9:(?!10)[0-9]{2}|\\b0?3:(?!10)[0-9]{2}|\\b15:(?!10)[0-9]{2}"
     ]
   },
   {
@@ -210,6 +217,38 @@
     "facts": [
       "14[:.]10|20 Minuten",
       "\\bnicht\\b|unklar|unbekannt|ungewiss|möglich|vermutlich|wahrscheinlich"
+    ]
+  },
+  {
+    "id": "first_umbrella",
+    "question": "Um wie viel Uhr wurde gestern zum ersten Mal ein Regenschirm erkannt?",
+    "tool": {
+      "any_of": [
+        "query_events",
+        "summarise_events"
+      ],
+      "since": "2026-12-15T00:00",
+      "until": "2026-12-16T00:00"
+    },
+    "facts": [
+      "\\b0?9[:.]10"
+    ]
+  },
+  {
+    "id": "never_seen",
+    "question": "Wurde schon einmal ein Fahrrad erkannt?",
+    "tool": {
+      "any_of": [
+        "query_events",
+        "summarise_events",
+        "event_rate"
+      ]
+    },
+    "facts": [
+      "\\bkein|\\bnicht|\\bnie\\b|\\bnein\\b"
+    ],
+    "forbidden": [
+      "\\bja\\b"
     ]
   }
 ]

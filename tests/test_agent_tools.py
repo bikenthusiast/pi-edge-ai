@@ -157,6 +157,20 @@ def test_query_filters_by_label(filled):
     assert result["count"] == 2
 
 
+@pytest.mark.parametrize("tool", ["query_events", "event_rate", "unusual_periods"])
+def test_guessed_label_is_not_reported_as_a_quiet_one(filled, tool):
+    def call(label, until=UNTIL):
+        return getattr(EventTools(filled), tool)(SINCE, until, label=label)
+
+    guessed = call("wisch_nach_oben")
+    check(tool, "output", guessed)
+    assert guessed["label_never_recorded"]
+    assert set(guessed["known_labels"]) == {"tabby", "coffee mug", "swipe_up"}
+    # A label that exists, but not in this range, is a real zero.
+    assert "label_never_recorded" not in call("tabby", "2026-12-28T00:30:00+00:00")
+    assert "label_never_recorded" not in call(None)
+
+
 def test_free_text_notes_stay_out(filled):
     assert "private remark" not in str(EventTools(filled).query_events(SINCE, UNTIL))
 
