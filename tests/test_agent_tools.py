@@ -339,6 +339,18 @@ def test_an_outage_shows_up_as_low(db):
     assert [(p["count"], p["direction"]) for p in periods] == [(0, "low")]
 
 
+def test_empty_day_is_found_even_if_no_hour_stands_out(db):
+    day = [0] * 8 + [2] * 12 + [0] * 4
+    week = day * 4 + [0] * 24 + day * 2
+    tools = series(db, week)
+    result = tools.unusual_periods(*span(7))
+    assert result["periods"] == []
+    assert [(d["start"][:10], d["count"], d["usual"]) for d in result["quiet_days"]] == [
+        ("2026-12-25", 0, 24)]
+    check("unusual_periods", "output", result)
+    assert tools.unusual_periods(*span(4))["quiet_days"] is None
+
+
 def test_one_or_two_extra_events_are_not_unusual(db):
     result = series(db, [0, 1, 0, 2, 0, 3, 0, 1, 0, 0]).unusual_periods(*span(0.5))
     assert result["periods"] == []

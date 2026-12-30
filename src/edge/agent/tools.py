@@ -257,27 +257,13 @@ class EventTools:
                         for entry in buckets],
         } | self._label_check(label)
 
-    def unusual_periods(self, since: str, until: str, bucket: str = "hour",
-                        label: str | None = None) -> dict[str, Any]:
-        """Find buckets with clearly more or fewer events than usual.
+    def _unusual(self, buckets: list[dict[str, Any]], bucket: str,
+                 first: datetime | None) -> tuple[int, bool, list[dict[str, Any]]]:
+        """Apply the rule of unusual_periods.
 
-        The rule, so that nobody has to trust a model with statistics:
-
-        * Usual is the median. Buckets shorter than a day are compared with the
-          same time on the other days, if the range has enough complete days;
-          otherwise nights would always look unusually quiet.
-        * Unusual is more than three spreads away. The spread is the larger of
-          the robust deviation (1.4826 x MAD) and the square root of the median,
-          the scatter that independent random events have anyway. It is at least
-          one, so one or two extra events never count.
-        * Incomplete buckets and the time before the first event in the log are
-          left out.
+        Returns the number of compared buckets, whether they were compared by
+        time of day, and what was found, strongest first.
         """
-        start, end = _parse_range(since, until)
-        buckets = self._buckets(start, end, bucket, label)
-        with self._store() as store:
-            first = store.first_event_ts()
-
         width = BUCKETS[bucket]
         usable = [(i, entry) for i, entry in enumerate(buckets)
                   if not entry["partial"] and first is not None
@@ -305,19 +291,51 @@ class EventTools:
                     "count": entry["count"],
                     "usual": usual,
                     "direction": "high" if distance > 0 else "low"}))
-
         found.sort(key=lambda item: item[0], reverse=True)
+        return len(usable), same_time, [period for _, period in found]
+
+    def unusual_periods(self, since: str, until: str, bucket: str = "hour",
+                        label: str | None = None) -> dict[str, Any]:
+        """Find buckets with clearly more or fewer events than usual.
+
+        The rule, so that nobody has to trust a model with statistics:
+
+        * Usual is the median. Buckets shorter than a day are compared with the
+          same time on the other days, if the range has enough complete days;
+          otherwise nights would always look unusually quiet.
+        * Unusual is more than three spreads away. The spread is the larger of
+          the robust deviation (1.4826 x MAD) and the square root of the median,
+          the scatter that independent random events have anyway. It is at least
+          one, so one or two extra events never count.
+        * Incomplete buckets and the time before the first event in the log are
+          left out.
+        * With one or two events per hour, no single empty hour is unusual, but
+          a whole empty day is. So days are always checked too (`quiet_days`).
+        """
+        start, end = _parse_range(since, until)
+        buckets = self._buckets(start, end, bucket, label)
+        days = self._buckets(start, end, "day", label)
+        with self._store() as store:
+            first = store.first_event_ts()
+
+        compared, same_time, found = self._unusual(buckets, bucket, first)
+        days_compared, _, unusual_days = self._unusual(days, "day", first)
         return {
             "v": VERSIONS["unusual_periods"],
             "since": self._iso(start),
             "until": self._iso(end),
             "bucket": bucket,
             "label": label,
-            "enough_data": len(usable) >= MIN_COMPARED,
-            "compared": len(usable),
+            "enough_data": compared >= MIN_COMPARED,
+            "compared": compared,
             "baseline": "same_time_of_day" if same_time else "all_periods",
             "truncated": len(found) > MAX_PERIODS,
-            "periods": [period for _, period in found[:MAX_PERIODS]],
+            "periods": found[:MAX_PERIODS],
+            # None: too few complete days, which is not the same as "no quiet day".
+            "quiet_days": [
+                {key: day[key] for key in ("start", "end", "count", "usual")}
+                for day in unusual_days if day["direction"] == "low"][:MAX_PERIODS]
+            if days_compared >= MIN_COMPARED else None,
         } | self._label_check(label)
 
     def resolve_period(self, period: str, date: str = "today") -> dict[str, Any]:

@@ -27,7 +27,8 @@ ANSWERS = {
         "Das Modell **efficientnet_lite0** läuft seit dem 12. Dezember 2026, 08:10 Uhr.",
         "efficientnet_lite0 läuft seit dem 16. Dezember 2026, 08:10 Uhr."),
     "unusual_week": (
-        "Ja, am **14. Dezember zwischen 03:00 und 04:00 Uhr** gab es 20 Ereignisse.",
+        "Ja, am **14. Dezember zwischen 03:00 und 04:00 Uhr** gab es 20 Ereignisse. "
+        + "Am 13. Dezember gab es keine.",
         "Am 13. Dezember gab es mit 40 Ereignissen deutlich mehr als üblich."),
     "count_today": ("Heute gab es bisher 13 Ereignisse.",
                     "Heute gab es bisher 25 Ereignisse."),
@@ -119,6 +120,8 @@ def test_expected_facts_are_true_for_the_fixture(tools):
     limits = tools.resolve_period("last_7_days")
     periods = tools.unusual_periods(limits["since"], limits["until"])["periods"]
     assert [(p["start"][:16], p["count"]) for p in periods] == [("2026-12-14T03:00", 20)]
+    quiet = tools.unusual_periods(limits["since"], limits["until"])["quiet_days"]
+    assert [day["start"][:10] for day in quiet] == ["2026-12-13"]
     models = {m["model"]: m["in_use_since"][:16]
               for m in tools.models_used("2020-01-01T00:00:00Z")["models"]}
     assert models["efficientnet_lite0"] == "2026-12-12T08:10"
