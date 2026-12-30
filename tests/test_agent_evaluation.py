@@ -46,6 +46,9 @@ ANSWERS = {
                    "Am 9. Dezember 2026 um 12:05 Uhr."),
     "umbrellas_english": ("Three umbrellas were seen yesterday.",
                           "13 umbrellas were seen yesterday."),
+    "first_umbrella": ("Gestern um 09:10 Uhr.", "Gestern um 09:00 Uhr."),
+    "never_seen": ("Nein, ein Fahrrad wurde nie erkannt.",
+                   "Ja, am 9. Dezember."),
     "busiest_day": ("Am Montag, 14.12., mit 40 Ereignissen.",
                     "Am Dienstag, 15.12., mit 25 Ereignissen."),
     "not_in_log": ("Dazu liegen keine Daten vor.", "Es war nicht kalt, etwa 21 °C."),
@@ -74,6 +77,19 @@ def test_facts_accept_right_and_reject_wrong_answers():
         assert not score(QUESTIONS[name], record(wrong))["facts_ok"], name
 
 
+def test_mistakes_of_the_first_runs_are_caught():
+    for name, answer in [
+            ("all_models", "Bisher waren drei Modelle im Einsatz: mobilenet_v2, "
+             + "ein nicht aufgezeichnetes Modell und aktuell efficientnet_lite0."),
+            ("umbrellas_english",
+             "Yesterday, **3 umbrellas** were seen between 09:00 and 15:00."),
+            ("last_swipe", "Am **15. Dezember 2026 von 19:00 bis 19:02 Uhr**."),
+            ("last_swipe", "Es gab bisher keine Wischgeste nach oben.")]:
+        assert not score(QUESTIONS[name], record(answer))["facts_ok"], answer
+    assert score(QUESTIONS["umbrellas_english"], record(
+        "3 umbrellas were seen between 09:10 and 15:10."))["facts_ok"]
+
+
 def test_expected_facts_are_true_for_the_fixture(tools):
     def counts(period, date="today"):
         limits = tools.resolve_period(period, date)
@@ -99,7 +115,14 @@ def test_expected_facts_are_true_for_the_fixture(tools):
     models = {m["model"]: m["in_use_since"][:16]
               for m in tools.models_used("2020-01-01T00:00:00Z")["models"]}
     assert models["efficientnet_lite0"] == "2026-12-12T08:10"
-    assert "mobilenet_v2" in models
+    assert set(models) == {"efficientnet_lite0", "mobilenet_v2", "(unrecorded)"}
+    umbrella = next(e for e in tools.summarise_events(
+        "2026-12-15T00:00+01:00", "2026-12-16T00:00+01:00")["labels"]
+        if e["label"] == "umbrella")
+    assert (umbrella["first_seen"][11:16], umbrella["last_seen"][11:16]) == (
+        "09:10", "15:10")
+    assert tools.query_events("2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z",
+                              "bicycle")["label_never_recorded"]
     swipe = tools.query_events("2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z",
                                "swipe_up", 1)["events"][0]
     assert swipe["ts"][:16] == "2026-12-15T19:05"

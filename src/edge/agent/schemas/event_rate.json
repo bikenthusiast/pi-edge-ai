@@ -28,7 +28,7 @@
           "string",
           "null"
         ],
-        "description": "Exact label, or null for all"
+        "description": "Exact label as recorded, or null for all. Labels are English, e.g. laptop. If the result has label_never_recorded and an entry of known_labels means the same, call again with that entry"
       }
     },
     "required": [
@@ -94,6 +94,17 @@
             "partial"
           ]
         }
+      },
+      "label_never_recorded": {
+        "const": true,
+        "description": "Only present if the whole log has no event with this label. 0 events then says nothing if the label was guessed"
+      },
+      "known_labels": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Only present with label_never_recorded: the labels in the log, most frequent first"
       }
     },
     "required": [

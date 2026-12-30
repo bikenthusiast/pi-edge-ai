@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "models_used",
   "version": 2,
-  "description": "List which model weights produced events since a point in time. For since when a model is in use, read in_use_since. Scores of different models are not comparable.",
+  "description": "List which model weights produced events since a point in time. For since when a model is in use, read in_use_since. The entry (unrecorded) is not a model: it counts events without a model name, such as gestures. Scores of different models are not comparable.",
   "input": {
     "type": "object",
     "properties": {

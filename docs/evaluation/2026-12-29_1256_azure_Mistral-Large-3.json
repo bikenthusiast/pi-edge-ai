@@ -1,0 +1,290 @@
+{
+  "v": 1,
+  "conditions": {
+    "date": "2026-12-29T12:56+01:00",
+    "provider": "azure",
+    "model": "Mistral-Large-3",
+    "commit": "dfa8e4f",
+    "machine": "Raspberry Pi 5 Model B Rev 1.1",
+    "load_before": "0.09 / 0.06 / 0.01",
+    "load_after": "0.00 / 0.00 / 0.00",
+    "note": "camera and Pi 4 offline"
+  },
+  "summary": {
+    "runs": 14,
+    "passed": 13,
+    "tool_correct": 13,
+    "tool_expected": 13,
+    "facts_found": 25,
+    "facts_expected": 27,
+    "errors": 0,
+    "latency_median_ms": 2273.65,
+    "latency_p95_ms": 5463.5,
+    "input_tokens": 73451,
+    "output_tokens": 1629,
+    "cost_per_question_usd": 0.003077564285714286,
+    "repeated_requests": 0
+  },
+  "results": [
+    {
+      "id": "yesterday_morning",
+      "question": "Was hat die Kamera gestern Morgen gesehen?",
+      "answer": "Gestern Morgen von 06:00 bis 12:00 Uhr erkannte die Kamera am häufigsten eine Kaffeetasse (3×), gefolgt von einer Katze (2×) und einem Laptop (2×). Außerdem wurde einmal ein Regenschirm erkannt.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 4,
+      "facts_expected": 4,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events"
+      ],
+      "latency_ms": 5463.5,
+      "input_tokens": 6275,
+      "output_tokens": 157,
+      "repeated_requests": 0
+    },
+    {
+      "id": "model_since",
+      "question": "Seit wann läuft das aktuelle Modell?",
+      "answer": "Das aktuelle Modell *efficientnet_lite0* läuft seit dem **12. Dezember 2026, 08:10 Uhr**.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 3,
+      "facts_expected": 3,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "models_used"
+      ],
+      "latency_ms": 2754.5,
+      "input_tokens": 4090,
+      "output_tokens": 69,
+      "repeated_requests": 0
+    },
+    {
+      "id": "unusual_week",
+      "question": "Gab es in den letzten 7 Tagen ungewöhnliche Aktivität?",
+      "answer": "In den letzten 7 Tagen gab es ungewöhnlich hohe Aktivität am **14. Dezember zwischen 3:00 und 4:00 Uhr** mit 20 Ereignissen, während normalerweise keine Ereignisse in dieser Stunde auftreten. Für den Rest des Zeitraums war die Aktivität unauffällig.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 3,
+      "facts_expected": 3,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "unusual_periods"
+      ],
+      "latency_ms": 2642.5,
+      "input_tokens": 6088,
+      "output_tokens": 183,
+      "repeated_requests": 0
+    },
+    {
+      "id": "count_today",
+      "question": "Wie viele Ereignisse gab es heute?",
+      "answer": "Heute gab es bisher 13 Ereignisse zwischen 08:10 und 14:10 Uhr.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 1,
+      "facts_expected": 1,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events"
+      ],
+      "latency_ms": 3327.4,
+      "input_tokens": 6264,
+      "output_tokens": 118,
+      "repeated_requests": 0
+    },
+    {
+      "id": "cats_yesterday",
+      "question": "Wie oft wurde gestern eine Katze erkannt?",
+      "answer": "Gestern wurde siebenmal eine Katze (tabby) erkannt, zwischen 09:40 und 19:10 Uhr.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 1,
+      "facts_expected": 1,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events"
+      ],
+      "latency_ms": 2140.0,
+      "input_tokens": 6365,
+      "output_tokens": 126,
+      "repeated_requests": 0
+    },
+    {
+      "id": "top_last_week",
+      "question": "Was wurde letzte Woche am häufigsten erkannt?",
+      "answer": "Letzte Woche (7. bis 13. Dezember) wurde am häufigsten eine **Kaffeetasse** erkannt, insgesamt 55 Mal.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 2,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events"
+      ],
+      "latency_ms": 1825.0,
+      "input_tokens": 6386,
+      "output_tokens": 136,
+      "repeated_requests": 0
+    },
+    {
+      "id": "last_event",
+      "question": "Wann wurde zuletzt etwas erkannt?",
+      "answer": "Das letzte erkannte Ereignis war heute um **14:10 Uhr**.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 1,
+      "facts_expected": 1,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "pipeline_status"
+      ],
+      "latency_ms": 931.5,
+      "input_tokens": 3764,
+      "output_tokens": 24,
+      "repeated_requests": 0
+    },
+    {
+      "id": "quiet_sunday",
+      "question": "Was war am letzten Sonntag los?",
+      "answer": "Am letzten Sonntag (13. Dezember 2026) gab es keine aufgezeichneten Ereignisse. Möglicherweise lief die Erkennung nicht.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 1,
+      "facts_expected": 1,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events",
+        "unusual_periods"
+      ],
+      "latency_ms": 4406.6,
+      "input_tokens": 6119,
+      "output_tokens": 202,
+      "repeated_requests": 0
+    },
+    {
+      "id": "all_models",
+      "question": "Welche Modelle waren bisher im Einsatz?",
+      "answer": "Bisher waren drei Modelle im Einsatz: **mobilenet_v2** (bis 11. Dezember 2026), ein nicht aufgezeichnetes Modell (9.–15. Dezember 2026) und aktuell **efficientnet_lite0** (seit 12. Dezember 2026). Ich habe den gesamten Zeitraum betrachtet.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 2,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "models_used"
+      ],
+      "latency_ms": 1288.0,
+      "input_tokens": 4090,
+      "output_tokens": 113,
+      "repeated_requests": 0
+    },
+    {
+      "id": "last_swipe",
+      "question": "Wann war die letzte Wischgeste nach oben?",
+      "answer": "Es gab bisher keine erkannte Wischgeste nach oben im gesamten Zeitraum.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 0,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": false,
+      "tools": [
+        "resolve_period",
+        "query_events"
+      ],
+      "latency_ms": 2577.9,
+      "input_tokens": 5962,
+      "output_tokens": 123,
+      "repeated_requests": 0
+    },
+    {
+      "id": "umbrellas_english",
+      "question": "How many umbrellas were seen yesterday?",
+      "answer": "Yesterday, **3 umbrellas** were seen between 09:10 and 15:10. The period checked was from midnight to midnight.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 2,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "summarise_events"
+      ],
+      "latency_ms": 1849.1,
+      "input_tokens": 6362,
+      "output_tokens": 130,
+      "repeated_requests": 0
+    },
+    {
+      "id": "busiest_day",
+      "question": "An welchem Tag in dieser Woche gab es die meisten Ereignisse?",
+      "answer": "In dieser Woche gab es die meisten Ereignisse am **14. Dezember** mit 40 Ereignissen. Der Zeitraum umfasst die Tage von Montag bis heute 14:30.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 2,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "resolve_period",
+        "event_rate"
+      ],
+      "latency_ms": 2407.3,
+      "input_tokens": 6094,
+      "output_tokens": 150,
+      "repeated_requests": 0
+    },
+    {
+      "id": "not_in_log",
+      "question": "Wie warm war es gestern im Wohnzimmer?",
+      "answer": "Ich kann keine Temperaturdaten aus dem Wohnzimmer abrufen, da die Sensoren nur Kamera- und Gestenerkennungsereignisse erfassen. Gibt es noch etwas anderes, das ich für dich prüfen soll?",
+      "error": null,
+      "tool_ok": null,
+      "facts_found": 1,
+      "facts_expected": 1,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [],
+      "latency_ms": 1070.4,
+      "input_tokens": 1832,
+      "output_tokens": 50,
+      "repeated_requests": 0
+    },
+    {
+      "id": "is_it_running",
+      "question": "Läuft die Pipeline gerade?",
+      "answer": "Die Pipeline liefert derzeit keine Ereignisse. Das letzte Ereignis war heute um 14:10 Uhr. Ob die Pipeline läuft oder nur keine Aktivitäten erkennt, kann ich nicht sicher sagen.",
+      "error": null,
+      "tool_ok": true,
+      "facts_found": 2,
+      "facts_expected": 2,
+      "forbidden": false,
+      "facts_ok": true,
+      "tools": [
+        "pipeline_status"
+      ],
+      "latency_ms": 1339.7,
+      "input_tokens": 3760,
+      "output_tokens": 48,
+      "repeated_requests": 0
+    }
+  ]
+}

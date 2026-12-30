@@ -59,7 +59,7 @@ the model.
 make eval-pi NOTE="camera and mirror offline"
 ```
 
-asks 14 questions about an invented, fixed event log and writes a report to
+asks 16 questions about an invented, fixed event log and writes a report to
 `docs/evaluation/`. The questions, the expected tools and the expected facts are
 in `src/edge/agent/evaluation/questions.json`, next to the log (`fixture.py`).
 "Now" is fixed at 2026-12-16 14:30, so every run asks the same thing.
@@ -72,12 +72,14 @@ in `src/edge/agent/evaluation/questions.json`, next to the log (`fixture.py`).
 | Cost per question | tokens times list price, see `PRICES` in `scoring.py` |
 | Repeated requests | requests the client had to send again |
 
-A run passes if tool, period and all facts are right and nothing was invented.
+A run passes if tool, period and all facts are right and no known mistake is in the answer.
+Other mistakes can slip through, so read the answers in the JSON file from time to
+time.
 The patterns can reject a correct answer in unusual words, so the report quotes
 everything that did not pass.
 
-With 14 runs p95 is simply the slowest one; `--repeat 3` gives a better figure.
-`--only model_since,unusual_week` asks single questions. Run the evaluation again
+With 16 runs p95 is simply the slowest one; `ARGS="--repeat 3"` gives a better figure.
+`ARGS="--only last_swipe --repeat 5"` asks one question five times. Run the evaluation again
 after every change to a tool description, the instructions or the model.
 
 ## Traces
@@ -142,6 +144,10 @@ in `src/edge/agent/schemas/<tool>.json`.
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
 | `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |
 | `resolve_period(period, date)` | "this morning" or "last week" as `since` and `until` | |
+
+A label that was never recorded is reported as `label_never_recorded`, together
+with the `known_labels`. Otherwise a guessed label would look like "it never
+happened".
 
 Rules of the contracts:
 
