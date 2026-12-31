@@ -51,6 +51,8 @@ ANSWERS = {
     "last_laptop": ("Gestern um 16:40 Uhr.", "Gestern um 08:10 Uhr."),
     "first_swipe_english": ("On December 9, 2026 at 12:05.",
                             "On December 15, 2026 at 19:05."),
+    "last_friday": ("Letzten Freitag gab es 23 Ereignisse.",
+                    "Letzten Freitag gab es 21 Ereignisse."),
     "never_seen": ("Nein, ein Fahrrad wurde nie erkannt.",
                    "Ja, am 9. Dezember."),
     "busiest_day": ("Am Montag, 14.12., mit 40 Ereignissen.",
@@ -94,6 +96,9 @@ def test_mistakes_of_the_first_runs_are_caught():
     assert score(QUESTIONS["quiet_sunday"], record(
         "Am Sonntag gab es keine Ereignisse. In der Vorwoche waren Kaffeetassen und "
         "Katzen am häufigsten."))["facts_ok"]
+    assert score(QUESTIONS["is_it_running"], record(
+        "Die Pipeline war um 14:10 zuletzt aktiv, aktuell gibt es keine "
+        "Echtzeitinformation, ob sie läuft."))["facts_ok"]
     assert score(QUESTIONS["umbrellas_english"], record(
         "3 umbrellas were seen between 09:10 and 15:10."))["facts_ok"]
 
@@ -113,6 +118,7 @@ def test_expected_facts_are_true_for_the_fixture(tools):
     assert max(last_week, key=last_week.get) == "coffee mug"
     assert last_week["coffee mug"] == 55
     assert counts("day", "2026-12-13") == (0, {})
+    assert counts("day", "friday")[0] == 23
 
     week = tools.resolve_period("week")
     days = tools.event_rate(week["since"], week["until"], "day")["buckets"]
@@ -150,7 +156,7 @@ def test_expected_periods_come_from_resolve_period(tools):
             ("unusual_week", "last_7_days", "today"), ("count_today", "day", "today"),
             ("cats_yesterday", "day", "yesterday"),
             ("top_last_week", "previous_week", "today"),
-            ("quiet_sunday", "day", "2026-12-13"), ("busiest_day", "week", "today")]:
+            ("quiet_sunday", "day", "sunday"), ("last_friday", "day", "friday"), ("busiest_day", "week", "today")]:
         limits, expected = tools.resolve_period(period, date), QUESTIONS[name]["tool"]
         assert limits["since"].startswith(expected["since"]), name
         assert limits["until"].startswith(expected.get("until", "")), name

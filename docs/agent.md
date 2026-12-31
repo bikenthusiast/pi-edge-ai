@@ -59,7 +59,7 @@ the model.
 make eval-pi NOTE="camera and mirror offline"
 ```
 
-asks 18 questions about an invented, fixed event log and writes a report to
+asks 19 questions about an invented, fixed event log and writes a report to
 `docs/evaluation/`. The questions, the expected tools and the expected facts are
 in `src/edge/agent/evaluation/questions.json`, next to the log (`fixture.py`).
 "Now" is fixed at 2026-12-16 14:30, so every run asks the same thing.
@@ -78,7 +78,7 @@ time.
 The patterns can reject a correct answer in unusual words, so the report quotes
 everything that did not pass.
 
-With 18 runs p95 is simply the slowest one; `ARGS="--repeat 3"` gives a better figure.
+With 19 runs p95 is simply the slowest one; `ARGS="--repeat 3"` gives a better figure.
 `ARGS="--only last_swipe --repeat 5"` asks one question five times. Run the evaluation again
 after every change to a tool description, the instructions or the model.
 
@@ -143,7 +143,7 @@ in `src/edge/agent/schemas/<tool>.json`.
 | `pipeline_status()` | current time, time of the last event | |
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
 | `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual, and whole quiet days | 168 buckets, 20 results |
-| `resolve_period(period, date)` | "this morning" or "last week" as `since` and `until` | |
+| `resolve_period(period, date)` | "this morning", "last week" or a weekday as `since` and `until` | |
 
 A label that was never recorded is reported as `label_never_recorded`, together
 with the `known_labels`. Otherwise a guessed label would look like "it never

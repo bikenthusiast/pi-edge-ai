@@ -459,6 +459,16 @@ def test_period_in_the_future_is_marked():
     assert not tools.resolve_period("day")["not_started"]
 
 
+def test_weekday_is_the_latest_one_before_today():
+    _, limits = periods(2026, 12, 16, 14, 30)                # a Wednesday
+    assert limits("day", "sunday") == ("2026-12-13T00:00+01:00", "2026-12-14T00:00")
+    assert limits("day", "tuesday")[0].startswith("2026-12-15")
+    assert limits("day", "wednesday")[0].startswith("2026-12-09")
+    assert limits("morning", "thursday")[0] == "2026-12-10T06:00+01:00"
+    text = load_schema("resolve_period")["input"]["properties"]["date"]["description"]
+    assert agent_tools.WEEKDAYS[0] in text and agent_tools.WEEKDAYS[-1] in text
+
+
 def test_bad_periods_are_explained():
     tools, _ = periods(2026, 12, 29, 11, 7)
     with pytest.raises(ToolInputError, match="previous_week"):

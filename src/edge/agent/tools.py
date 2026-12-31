@@ -50,6 +50,8 @@ DAY_PARTS = {"day": (0, 24), "morning": (6, 12), "afternoon": (12, 18),
              "evening": (18, 22), "night": (-2, 6)}
 ROLLING = {"last_hour": timedelta(hours=1), "last_24_hours": timedelta(days=1)}
 LAST_DAYS = {"last_7_days": 7, "last_30_days": 30}         # today included
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+            "sunday")
 PERIODS = (*ROLLING, *LAST_DAYS, "all", *DAY_PARTS, "week", "previous_week")
 BEGINNING = datetime(2000, 1, 1, tzinfo=UTC)
 
@@ -376,10 +378,15 @@ class EventTools:
     def _date(text: str, now: datetime) -> date:
         if text in ("today", "yesterday"):
             return now.date() - timedelta(days=text == "yesterday")
+        if text in WEEKDAYS:
+            # The latest one before today: 1 to 7 days ago.
+            back = (now.weekday() - WEEKDAYS.index(text) - 1) % 7 + 1
+            return now.date() - timedelta(days=back)
         try:
             return date.fromisoformat(text)
         except (TypeError, ValueError):
-            raise ToolInputError("date must be today, yesterday or YYYY-MM-DD, "
+            raise ToolInputError("date must be today, yesterday, an English "
+                                 "weekday such as sunday, or YYYY-MM-DD, "
                                  f"not {text!r}") from None
 
     def _calendar_period(self, period: str, day: date) -> tuple[datetime, datetime]:
