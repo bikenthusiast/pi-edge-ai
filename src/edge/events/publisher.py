@@ -18,8 +18,14 @@ and payload helpers stay testable on the Mac without it.
 from __future__ import annotations
 
 import json
+import os
+import sys
+from collections.abc import Mapping
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
+
+from edge.config import CONFIG_DIR, ConfigError, read_env_file
 
 SCHEMA_VERSION = 1
 DEFAULT_PREFIX = "edge"
@@ -152,6 +158,9 @@ class MqttPublisher:
                                  client_id=f"pi-edge-ai-{device}")
 
         self._client = client
+        self._address = f"{host}:{port}"
+        self._connected_once = False
+        self._refused: str | None = None
         if username:
             client.username_pw_set(username, password)
         # Bounded queue: during a long broker outage paho would otherwise
@@ -168,9 +177,20 @@ class MqttPublisher:
     def _on_connect(self, client: Any, _userdata: Any, _flags: Any,
                     reason_code: Any, _properties: Any = None) -> None:
         # Runs on every (re)connect, which is exactly when "online" is news.
-        if not getattr(reason_code, "is_failure", False):
-            client.publish(self.status_topic, status_payload(True),
-                           qos=1, retain=True)
+        if getattr(reason_code, "is_failure", False):
+            # paho keeps retrying; say it once, not every few seconds.
+            if self._refused is None:
+                self._warn(f"refused the connection ({reason_code}). "
+                           "Check the login in mqtt.env.")
+            self._refused = str(reason_code)
+            return
+        self._connected_once = True
+        self._refused = None
+        client.publish(self.status_topic, status_payload(True),
+                       qos=1, retain=True)
+
+    def _warn(self, text: str) -> None:
+        print(f"Warning: MQTT broker {self._address} {text}", file=sys.stderr)
 
     def publish_event(self, **fields: Any) -> None:
         self._client.publish(self.events_topic, event_payload(**fields),
@@ -196,3 +216,43 @@ class MqttPublisher:
             pass  # broker unreachable: the Last Will covers this case
         self._client.disconnect()
         self._client.loop_stop()
+        if not self._connected_once:
+            self._warn("was never connected: nothing was published, "
+                       "events are only in the database.")
+
+
+# --------------------------------------------------------------------------- #
+# Set-up for the command line programs
+# --------------------------------------------------------------------------- #
+
+def load_login(*, env: Mapping[str, str] | None = None,
+               config_dir: Path | None = None) -> tuple[str | None, str | None]:
+    """Find the broker login: environment first, then mqtt.env.
+
+    The pair always comes from one place, so a user name from the environment
+    is never combined with the password of somebody else. Without either, the
+    connection is anonymous.
+    """
+    env = os.environ if env is None else env
+    path = (config_dir or CONFIG_DIR).expanduser() / "mqtt.env"
+    names = ("MQTT_USERNAME", "MQTT_PASSWORD")
+    if any(env.get(name) for name in names):
+        values, origin = env, "the environment"
+    elif path.is_file():
+        values, origin = read_env_file(path), str(path)
+    else:
+        return None, None
+    missing = [name for name in names if not values.get(name)]
+    if missing:
+        raise ConfigError(f"{' and '.join(missing)} missing in {origin}")
+    return values[names[0]], values[names[1]]
+
+
+def open_publisher(host: str | None, port: int, *,
+                   device: str) -> MqttPublisher | NullPublisher:
+    """Return a connected publisher, or a silent one without a host."""
+    if not host:
+        return NullPublisher()
+    username, password = load_login()
+    return MqttPublisher(host, port, device=device, username=username,
+                         password=password)

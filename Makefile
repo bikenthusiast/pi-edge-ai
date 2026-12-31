@@ -1,5 +1,5 @@
 # Targets are grouped by WHERE they run. Everything above `deploy` is Mac-only.
-.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt mqtt-watch gesture-sim report agent-check ask-pi eval-pi ssh clean
+.PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt pipeline-preview mqtt-watch gesture-sim report agent-check ask-pi eval-pi ssh clean
 
 PY      ?= python3.12
 include pi.env      # PI_HOST, PI_PATH — edit there, not here

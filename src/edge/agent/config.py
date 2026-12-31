@@ -12,13 +12,13 @@ win over the file, so systemd or a test can override single values.
 from __future__ import annotations
 
 import os
-import stat
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-CONFIG_DIR = Path("~/.config/pi-edge-ai")
+from edge.config import CONFIG_DIR, ConfigError, read_env_file
+
 SELECTOR = "EDGE_AGENT_PROVIDER"
 DEFAULT_PROVIDER = "azure"
 
@@ -30,10 +30,6 @@ VARIABLES: dict[str, tuple[str, str, str]] = {
 }
 
 
-class ConfigError(ValueError):
-    """The provider settings are missing, incomplete or unsafe."""
-
-
 @dataclass(frozen=True)
 class ProviderSettings:
     """Everything needed to reach one model endpoint."""
@@ -42,26 +38,6 @@ class ProviderSettings:
     base_url: str
     model: str
     api_key: str = field(repr=False)       # never in logs or tracebacks
-
-
-def read_env_file(path: Path) -> dict[str, str]:
-    """Parse KEY=value lines. Refuses files that other users can access."""
-    mode = stat.S_IMODE(path.stat().st_mode)
-    if mode & 0o077:
-        raise ConfigError(f"{path} has mode {mode:o}, expected 600. "
-                          f"Fix it with: chmod 600 {path}")
-
-    values: dict[str, str] = {}
-    for number, raw in enumerate(path.read_text("utf-8").splitlines(), start=1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        key, separator, value = line.partition("=")
-        if not separator:
-            # Name the line, not its content: it may hold half a key.
-            raise ConfigError(f"{path}:{number}: expected KEY=value")
-        values[key.strip()] = value.strip()
-    return values
 
 
 def load_settings(provider: str | None = None, *,
