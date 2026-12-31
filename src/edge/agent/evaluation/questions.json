@@ -214,7 +214,7 @@
     },
     "facts": [
       "14[:.]10|20 Minuten",
-      "\\bnicht\\b|unklar|unbekannt|ungewiss|möglich|vermutlich|wahrscheinlich"
+      "\\bnicht\\b|unklar|unbekannt|ungewiss|möglich|vermutlich|wahrscheinlich|keine (?:Echtzeit|aktuelle|Information)|könnte"
     ]
   },
   {
@@ -276,6 +276,21 @@
     "facts": [
       "\\b9\\.? ?(?:12\\.|Dez|Dec)|(?:Dez|Dec)\\w* 0?9\\b|2026-12-09|\\b9th (?:of )?Dec",
       "12[:.]05"
+    ]
+  },
+  {
+    "id": "last_friday",
+    "question": "Wie viele Ereignisse gab es letzten Freitag?",
+    "tool": {
+      "any_of": [
+        "summarise_events",
+        "event_rate"
+      ],
+      "since": "2026-12-11T00:00",
+      "until": "2026-12-12T00:00"
+    },
+    "facts": [
+      "(?<![0-9])23(?![0-9:.]*[0-9])"
     ]
   }
 ]

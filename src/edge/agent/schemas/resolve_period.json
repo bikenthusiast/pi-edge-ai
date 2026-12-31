@@ -26,7 +26,7 @@
       },
       "date": {
         "type": "string",
-        "description": "today, yesterday or a date as YYYY-MM-DD. Ignored for last_* and all"
+        "description": "today, yesterday, a weekday from monday to sunday (the latest one before today, so sunday for last Sunday) or a date as YYYY-MM-DD. Never work out the date of a weekday yourself. Ignored for last_* and all"
       }
     },
     "required": [
