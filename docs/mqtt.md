@@ -8,7 +8,8 @@ channel. The reasoning is in [ADR 0003](adr/0003-mqtt-as-event-interface.md).
 ## Topics
 
 All topics live under `edge/<device>/`, where `<device>` defaults to the Pi's
-hostname (`--device` overrides it).
+hostname (`--device` overrides it). The `make` targets pass `PI_DEVICE` from
+`pi.env`, currently `pi5`.
 
 | Topic | Retained | Sent when | Payload |
 |---|---|---|---|
@@ -117,6 +118,14 @@ make pipeline-mqtt     # 60 s run on the Pi, publishing to localhost
 make mqtt-watch        # follow edge/# on the Pi
 make gesture-sim GESTURE=swipe_up   # publish one synthetic gesture from the Pi
 ```
+
+`make gesture-sim` publishes as device `pi5-sim` and stores its events in
+`gesture-sim.db`. That keeps invented gestures out of `events.db`. It also keeps
+their ids apart: consumers drop a repeated `id` of the same device, so a simulated
+gesture under the real name could hide a real one.
+
+Run only one publishing program per device name. They share the MQTT client id and
+the `status` topic, so a second one would disconnect the first.
 
 If the broker requires a login, put it on the Pi into
 `~/.config/pi-edge-ai/mqtt.env` (mode 600, other modes are refused):

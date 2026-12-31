@@ -2,7 +2,9 @@
 .PHONY: help check-python setup models test lint bench bootstrap-pi bench-pi deploy deploy-dry run-pi test-pi pipeline pipeline-mqtt pipeline-preview mqtt-watch gesture-sim report agent-check ask-pi eval-pi ssh clean
 
 PY      ?= python3.12
-include pi.env      # PI_HOST, PI_PATH — edit there, not here
+include pi.env      # PI_HOST, PI_PATH, PI_DEVICE — edit there, not here
+# Before the export, which would define it as empty.
+PREVIEW_PORT ?= 8090
 export PI_HOST PI_PATH PREVIEW_PORT
 
 help:
@@ -79,14 +81,16 @@ pipeline:  ## run the live pipeline ON the Pi for 60 s
 	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.vision.pipeline --max-seconds 60'
 
 pipeline-mqtt:  ## run the live pipeline ON the Pi for 60 s and publish via MQTT
-	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.vision.pipeline --max-seconds 60 --mqtt-host localhost'
+	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.vision.pipeline --max-seconds 60 --mqtt-host localhost --device $(PI_DEVICE)'
 
-pipeline-preview:  ## 60 s live pipeline + MQTT + browser preview at http://localhost:$(PREVIEW_PORT)
-	ssh -L $(PREVIEW_PORT):localhost:$(PREVIEW_PORT) $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.vision.pipeline --max-seconds 60 --mqtt-host localhost --preview-port $(PREVIEW_PORT)'
+pipeline-preview:  ## 60 s live pipeline + MQTT + browser preview at http://localhost:8090 (PREVIEW_PORT)
+	ssh -L $(PREVIEW_PORT):localhost:$(PREVIEW_PORT) $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.vision.pipeline --max-seconds 60 --mqtt-host localhost --device $(PI_DEVICE) --preview-port $(PREVIEW_PORT)'
 
+# A device and a database of its own: simulated gestures stay out of events.db, and
+# their ids cannot make a consumer drop a real gesture as a duplicate.
 GESTURE ?= swipe_up
 gesture-sim:  ## play synthetic gesture(s) ON the Pi and publish them, e.g. GESTURE=swipe_up,swipe_down
-	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.gesture.run --source synthetic --script $(GESTURE) --realtime --mqtt-host localhost'
+	ssh $(PI_HOST) 'cd $(PI_PATH) && .venv/bin/python -m edge.gesture.run --source synthetic --script $(GESTURE) --realtime --mqtt-host localhost --device $(PI_DEVICE)-sim --db gesture-sim.db'
 
 mqtt-watch:  ## follow all edge/# MQTT messages on the Pi's broker
 	ssh -t $(PI_HOST) 'mosquitto_sub -h localhost -t "edge/#" -v'
