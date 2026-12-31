@@ -142,7 +142,7 @@ in `src/edge/agent/schemas/<tool>.json`.
 | `models_used(since)` | which weights produced the events, and since when each is in use; gestures are counted apart | |
 | `pipeline_status()` | current time, time of the last event | |
 | `event_rate(since, until, bucket, label)` | events per 15 minutes, hour or day | 168 buckets |
-| `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual | 168 buckets, 20 results |
+| `unusual_periods(since, until, bucket, label)` | buckets with clearly more or fewer events than usual, and whole quiet days | 168 buckets, 20 results |
 | `resolve_period(period, date)` | "this morning" or "last week" as `since` and `until` | |
 
 A label that was never recorded is reported as `label_never_recorded`, together
@@ -178,10 +178,15 @@ The tools compute, the model only explains. `unusual_periods` uses a fixed rule:
 3. Incomplete buckets and the time before the first event are left out. Below
    five buckets the answer is `"enough_data": false`.
 
+4. Whole days are always checked as well and reported in `quiet_days`. With one or
+   two events per hour no single empty hour stands out, but an empty day does.
+   Fewer than five complete days give `null`.
+
 Limits to know:
 
 - `low` can mean a quiet day or a stopped pipeline, the log does not tell.
-- With a median of nine or less, a bucket can never be reported as `low`.
+- With a median of nine or less, a bucket can never be reported as `low`. The same
+  holds for `quiet_days`: below about ten events per day an empty day is not found.
 - Weekdays and weekends are not told apart.
 - Chance alone produces up to about one report per week of hourly buckets
   (simulated with random events). A single hit is a hint, not a proof.
