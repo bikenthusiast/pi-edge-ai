@@ -30,6 +30,7 @@ pi-edge-ai/
 │   │   ├── model.py               # hardware-free → testable on the Mac
 │   │   ├── classify.py            # CLI
 │   │   └── camera.py              # needs hardware
+│   ├── config.py                  # private env files, shared by agent and MQTT
 │   ├── events/
 │   │   ├── demo.py                # invented events for trying the tools
 │   │   └── store.py               # SQLite event log

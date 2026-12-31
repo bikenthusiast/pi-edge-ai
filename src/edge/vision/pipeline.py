@@ -5,8 +5,9 @@ This is the piece that actually runs on the Pi for hours at a time.
     python -m edge.vision.pipeline --min-score 0.6 --db events.db
     python -m edge.vision.pipeline --mqtt-host localhost   # also publish
 
-MQTT credentials come from MQTT_USERNAME / MQTT_PASSWORD in the environment,
-never from the command line, where they would show up in `ps` and shell history.
+MQTT credentials come from ~/.config/pi-edge-ai/mqtt.env or from MQTT_USERNAME /
+MQTT_PASSWORD in the environment, never from the command line, where they would
+show up in `ps` and shell history.
 
 Design: the loop never writes per frame. Only the debouncer's closed episodes
 become rows, which is what keeps the database readable and the SD card alive.
@@ -15,7 +16,6 @@ become rows, which is what keeps the database readable and the SD card alive.
 from __future__ import annotations
 
 import argparse
-import os
 import signal
 import socket
 import sys
@@ -26,11 +26,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from edge.events.publisher import (
-    MqttPublisher,
-    NullPublisher,
-    PublisherError,
-)
+from edge.events.publisher import PublisherError, open_publisher
 from edge.events.store import EventStore
 from edge.vision.camera import CameraError, CameraStream, Debouncer, Detection
 from edge.vision.preview import PreviewServer
@@ -106,12 +102,8 @@ def main(argv: list[str] | None = None) -> int:
         cooldown_s=args.cooldown,
     )
     try:
-        publisher = (
-            MqttPublisher(args.mqtt_host, args.mqtt_port, device=args.device,
-                          username=os.environ.get("MQTT_USERNAME"),
-                          password=os.environ.get("MQTT_PASSWORD"))
-            if args.mqtt_host else NullPublisher()
-        )
+        publisher = open_publisher(args.mqtt_host, args.mqtt_port,
+                                   device=args.device)
     except (PublisherError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
