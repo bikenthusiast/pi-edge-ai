@@ -1,6 +1,6 @@
 # ADR 0006 — Tool contracts are versioned per tool, only one version is live
 
-**Status:** proposed · **Date:** 2026-12
+**Status:** accepted · **Date:** 2026-12
 
 ## Context
 The agent's tools (`src/edge/agent/tools.py`) have contracts: one JSON schema
@@ -58,7 +58,7 @@ run again before results are compared.
 - Output schemas must not set `additionalProperties: false`, otherwise every
   addition would be breaking. A contract test covers the top level.
 - Traces record the commit (`scripts/deploy.sh` writes it for the Pi). The
-  evaluation report has to do the same.
+  evaluation report does the same.
 - Revisit when a consumer outside this repository uses the tools, for example
   through an MCP server. Then the old version has to stay until that consumer
   has moved.

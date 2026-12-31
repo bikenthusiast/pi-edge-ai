@@ -1,6 +1,6 @@
 # ADR 0005 — OpenAI Agents SDK as the agent framework, with interchangeable model providers
 
-**Status:** proposed · **Date:** 2026-12
+**Status:** accepted · **Date:** 2026-12
 
 **Implementation:** provider layer, agent loop and local tracing exist
 ([docs/agent.md](../agent.md)); Bedrock is untested. Replaces the commitment to
