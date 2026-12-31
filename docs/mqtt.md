@@ -8,7 +8,8 @@ channel. The reasoning is in [ADR 0003](adr/0003-mqtt-as-event-interface.md).
 ## Topics
 
 All topics live under `edge/<device>/`, where `<device>` defaults to the Pi's
-hostname (`--device` overrides it).
+hostname (`--device` overrides it). The `make` targets pass `PI_DEVICE` from
+`pi.env`, currently `pi5`.
 
 | Topic | Retained | Sent when | Payload |
 |---|---|---|---|
@@ -118,14 +119,36 @@ make mqtt-watch        # follow edge/# on the Pi
 make gesture-sim GESTURE=swipe_up   # publish one synthetic gesture from the Pi
 ```
 
-If the pipeline connects to a broker that requires credentials, pass them via
-`MQTT_USERNAME` / `MQTT_PASSWORD` in the environment — not on the command line.
+`make gesture-sim` publishes as device `pi5-sim` and stores its events in
+`gesture-sim.db`. That keeps invented gestures out of `events.db`. It also keeps
+their ids apart: consumers drop a repeated `id` of the same device, so a simulated
+gesture under the real name could hide a real one.
+
+Run only one publishing program per device name. They share the MQTT client id and
+the `status` topic, so a second one would disconnect the first.
+
+If the broker requires a login, put it on the Pi into
+`~/.config/pi-edge-ai/mqtt.env` (mode 600, other modes are refused):
+
+```
+MQTT_USERNAME=edge-pi5
+MQTT_PASSWORD=...
+```
+
+The pipeline and `edge.gesture.run` read the file themselves. `MQTT_USERNAME` and
+`MQTT_PASSWORD` in the environment win over it, always as a pair. Without either,
+the connection is anonymous. Never pass a password on the command line. MQTT here
+is not encrypted, so use the login only on `localhost` or a network you trust.
+
+`make mqtt-watch` uses `mosquitto_sub`, which has its own file:
+`~/.config/mosquitto_sub` with `-u` and `-P`, one per line, mode 600.
 
 ## Failure behaviour
 
 | Situation | What consumers see |
 |---|---|
 | Broker down at start | pipeline runs normally; paho reconnects in the background |
+| Login refused | pipeline runs normally and prints one warning; nothing is published |
 | Broker down for a while | up to 1000 messages queued in RAM, further ones rejected; SQLite has all |
 | Pipeline stopped cleanly | `status` → offline, `presence` → not present |
 | Pipeline crashed | Last Will sets `status` → offline immediately |

@@ -19,7 +19,6 @@ a message to its row by id and ts.
 from __future__ import annotations
 
 import argparse
-import os
 import signal
 import socket
 import sys
@@ -27,7 +26,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-from edge.events.publisher import MqttPublisher, NullPublisher, PublisherError
+from edge.events.publisher import PublisherError, open_publisher
 from edge.events.store import EventStore
 from edge.gesture.classifier import MODEL_NAME, SwipeClassifier
 from edge.gesture.frames import (
@@ -108,12 +107,8 @@ def main(argv: list[str] | None = None) -> int:
         classifier = SwipeClassifier(near_mm=args.near_mm,
                                      cooldown_s=args.cooldown,
                                      rotate=args.rotate, mirror=args.mirror)
-        publisher = (
-            MqttPublisher(args.mqtt_host, args.mqtt_port, device=args.device,
-                          username=os.environ.get("MQTT_USERNAME"),
-                          password=os.environ.get("MQTT_PASSWORD"))
-            if args.mqtt_host else NullPublisher()
-        )
+        publisher = open_publisher(args.mqtt_host, args.mqtt_port,
+                                   device=args.device)
     except (FrameSourceError, PublisherError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
