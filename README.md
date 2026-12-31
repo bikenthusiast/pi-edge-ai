@@ -152,8 +152,8 @@ docs/agent.md       agent: usage, provider configuration, tool contracts, traces
 - [ADR 0002](docs/adr/0002-agent-runs-on-the-pi.md) — the agent loop runs on the Pi, not in the cloud (accepted)
 - [ADR 0003](docs/adr/0003-mqtt-as-event-interface.md) — MQTT as the event interface to other devices
 - [ADR 0004](docs/adr/0004-gestures-as-edge-events.md) — gesture recognition lives here and is published as an edge event (proposed)
-- [ADR 0005](docs/adr/0005-choice-of-agent-framework.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (proposed)
-- [ADR 0006](docs/adr/0006-tool-contracts-and-versioning.md) — agent tool contracts: what is additive, what raises the version (proposed)
+- [ADR 0005](docs/adr/0005-choice-of-agent-framework.md) — OpenAI Agents SDK, with Azure AI Foundry and AWS Bedrock as interchangeable model providers (accepted)
+- [ADR 0006](docs/adr/0006-tool-contracts-and-versioning.md) — agent tool contracts: what is additive, what raises the version (accepted)
 
 ## Roadmap
 
